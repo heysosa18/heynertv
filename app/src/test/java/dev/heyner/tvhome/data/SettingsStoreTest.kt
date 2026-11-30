@@ -10,7 +10,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,8 +36,9 @@ class SettingsStoreTest {
      * Okio y no File: el FileStorage de DataStore usa File.renameTo, que en Windows falla
      * al sobrescribir (en Android no pasa).
      */
-    private fun open(): DataStore<Preferences> {
-        scopes.lastOrNull()?.cancel()
+    private suspend fun open(): DataStore<Preferences> {
+        // cancel() solo no basta: el archivo se libera cuando el Job termina.
+        scopes.lastOrNull()?.coroutineContext?.job?.cancelAndJoin()
         val scope = CoroutineScope(Dispatchers.IO + SupervisorJob()).also { scopes += it }
         val storage = OkioStorage(FileSystem.SYSTEM, PreferencesSerializer) { file.toOkioPath() }
         return PreferenceDataStoreFactory.create(storage = storage, scope = scope)
