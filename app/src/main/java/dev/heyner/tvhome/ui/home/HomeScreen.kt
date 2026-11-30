@@ -416,10 +416,13 @@ private fun launchContent(context: Context, item: ContentItem, apps: List<AppEnt
     }
 }
 
-/** Pantalla del sistema con la información de una app (desinstalar, permisos, forzar cierre…). */
+/**
+ * Pantalla del sistema con la información de una app (desinstalar, permisos, forzar cierre…).
+ * CLEAR_TASK: si Ajustes seguía abierto detrás, Atrás pasaría por su menú antes de volver aquí.
+ */
 private fun openAppInfo(context: Context, pkg: String) {
     val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null))
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     try {
         context.startActivity(intent)
     } catch (e: Exception) {
