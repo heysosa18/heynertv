@@ -1,0 +1,108 @@
+package dev.heyner.tvhome.data
+
+/**
+ * Ajustes de HeynerTV (Fase A). Modelo puro: se prueba en JVM.
+ *
+ * Los valores por defecto reproducen exactamente la 1.0.0.
+ * Cada opción tiene una [Keyed.key] estable: es lo que se guarda en disco,
+ * así renombrar un enum no invalida lo guardado.
+ */
+interface Keyed { val key: String }
+
+enum class DockSize(override val key: String, val widthDp: Int, val heightDp: Int) : Keyed {
+    SMALL("small", 128, 72),
+    NORMAL("normal", 160, 90),
+    LARGE("large", 192, 108),
+}
+
+enum class PosterHeight(override val key: String, val dp: Int) : Keyed {
+    SMALL("small", 140),
+    NORMAL("normal", 170),
+    LARGE("large", 200),
+}
+
+enum class FocusScale(override val key: String, val factor: Float) : Keyed {
+    NONE("none", 1.00f),
+    SUBTLE("subtle", 1.05f),
+    NORMAL("normal", 1.08f),
+    STRONG("strong", 1.12f),
+}
+
+enum class ClockMode(override val key: String) : Keyed {
+    SYSTEM("system"), H12("h12"), H24("h24"), HIDDEN("hidden"),
+}
+
+enum class BackdropMode(override val key: String) : Keyed {
+    APP_COLOR("app_color"), BLACK("black"),
+}
+
+enum class BackdropIntensity(override val key: String, val topFactor: Float, val midFactor: Float) : Keyed {
+    SOFT("soft", 0.50f, 0.25f),
+    NORMAL("normal", 0.65f, 0.35f),
+    STRONG("strong", 0.80f, 0.50f),
+}
+
+enum class HomeLongPressAction(override val key: String) : Keyed {
+    SYSTEM_SETTINGS("system_settings"), APP_SETTINGS("app_settings"), NOTHING("nothing"),
+}
+
+data class HomeSettings(
+    val dockSize: DockSize = DockSize.NORMAL,
+    val posterHeight: PosterHeight = PosterHeight.NORMAL,
+    val focusScale: FocusScale = FocusScale.NORMAL,
+    val clockMode: ClockMode = ClockMode.SYSTEM,
+    val backdropMode: BackdropMode = BackdropMode.APP_COLOR,
+    val backdropIntensity: BackdropIntensity = BackdropIntensity.NORMAL,
+    val showContinueWatching: Boolean = true,
+    val showRecommendations: Boolean = true,
+    val homeLongPress: HomeLongPressAction = HomeLongPressAction.SYSTEM_SETTINGS,
+) {
+    fun toMap(): Map<String, String> = mapOf(
+        K_DOCK to dockSize.key,
+        K_POSTER to posterHeight.key,
+        K_SCALE to focusScale.key,
+        K_CLOCK to clockMode.key,
+        K_BACKDROP to backdropMode.key,
+        K_INTENSITY to backdropIntensity.key,
+        K_CONTINUE to showContinueWatching.toString(),
+        K_RECOMMEND to showRecommendations.toString(),
+        K_LONG_PRESS to homeLongPress.key,
+    )
+
+    companion object {
+        private const val K_DOCK = "dock_size"
+        private const val K_POSTER = "poster_height"
+        private const val K_SCALE = "focus_scale"
+        private const val K_CLOCK = "clock_mode"
+        private const val K_BACKDROP = "backdrop_mode"
+        private const val K_INTENSITY = "backdrop_intensity"
+        private const val K_CONTINUE = "show_continue_watching"
+        private const val K_RECOMMEND = "show_recommendations"
+        private const val K_LONG_PRESS = "home_long_press"
+
+        /** Lectura tolerante: clave ausente, valor desconocido o corrupto → valor por defecto de ese campo. */
+        fun fromMap(raw: Map<String, String>): HomeSettings {
+            val d = HomeSettings()
+            return HomeSettings(
+                dockSize = raw[K_DOCK].toEnum(d.dockSize),
+                posterHeight = raw[K_POSTER].toEnum(d.posterHeight),
+                focusScale = raw[K_SCALE].toEnum(d.focusScale),
+                clockMode = raw[K_CLOCK].toEnum(d.clockMode),
+                backdropMode = raw[K_BACKDROP].toEnum(d.backdropMode),
+                backdropIntensity = raw[K_INTENSITY].toEnum(d.backdropIntensity),
+                showContinueWatching = raw[K_CONTINUE].toBool(d.showContinueWatching),
+                showRecommendations = raw[K_RECOMMEND].toBool(d.showRecommendations),
+                homeLongPress = raw[K_LONG_PRESS].toEnum(d.homeLongPress),
+            )
+        }
+
+        private inline fun <reified E> String?.toEnum(default: E): E where E : Enum<E>, E : Keyed =
+            enumValues<E>().firstOrNull { it.key == this } ?: default
+
+        private fun String?.toBool(default: Boolean): Boolean = when (this) {
+            "true" -> true
+            "false" -> false
+            else -> default
+        }
+    }
+}

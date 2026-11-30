@@ -1,0 +1,93 @@
+package dev.heyner.tvhome.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SettingsTest {
+
+    // Los valores por defecto reproducen exactamente HeynerTV 1.0.0: sin tocar nada, nada cambia.
+    @Test
+    fun porDefectoEsElAspectoDe100() {
+        val s = HomeSettings()
+        assertEquals(160, s.dockSize.widthDp)
+        assertEquals(90, s.dockSize.heightDp)
+        assertEquals(170, s.posterHeight.dp)
+        assertEquals(1.08f, s.focusScale.factor, 0f)
+        assertEquals(ClockMode.SYSTEM, s.clockMode)
+        assertEquals(BackdropMode.APP_COLOR, s.backdropMode)
+        assertEquals(0.65f, s.backdropIntensity.topFactor, 0f)
+        assertEquals(0.35f, s.backdropIntensity.midFactor, 0f)
+        assertTrue(s.showContinueWatching)
+        assertTrue(s.showRecommendations)
+        assertEquals(HomeLongPressAction.SYSTEM_SETTINGS, s.homeLongPress)
+    }
+
+    @Test
+    fun sinNadaGuardadoDaLosValoresPorDefecto() {
+        assertEquals(HomeSettings(), HomeSettings.fromMap(emptyMap()))
+    }
+
+    @Test
+    fun valorDesconocidoOCorruptoCaeAlDefectoSinTocarLosDemas() {
+        val raw = mapOf(
+            "dock_size" to "gigante",       // desconocido
+            "poster_height" to "",          // vacío
+            "focus_scale" to "STRONG",      // mayúsculas: las claves son exactas
+            "clock_mode" to "h24",          // válido
+            "show_continue_watching" to "quizá",
+            "show_recommendations" to "false", // válido
+            "otra_clave" to "lo que sea",   // clave ajena: se ignora
+        )
+        val s = HomeSettings.fromMap(raw)
+        val d = HomeSettings()
+        assertEquals(d.dockSize, s.dockSize)
+        assertEquals(d.posterHeight, s.posterHeight)
+        assertEquals(d.focusScale, s.focusScale)
+        assertEquals(d.showContinueWatching, s.showContinueWatching)
+        assertEquals(ClockMode.H24, s.clockMode)
+        assertEquals(false, s.showRecommendations)
+    }
+
+    @Test
+    fun idaYVueltaConservaTodo() {
+        val s = HomeSettings(
+            dockSize = DockSize.LARGE,
+            posterHeight = PosterHeight.SMALL,
+            focusScale = FocusScale.NONE,
+            clockMode = ClockMode.HIDDEN,
+            backdropMode = BackdropMode.BLACK,
+            backdropIntensity = BackdropIntensity.STRONG,
+            showContinueWatching = false,
+            showRecommendations = false,
+            homeLongPress = HomeLongPressAction.NOTHING,
+        )
+        assertEquals(s, HomeSettings.fromMap(s.toMap()))
+    }
+
+    // Las cadenas guardadas son el formato en disco: renombrar un enum no debe cambiarlas.
+    @Test
+    fun clavesYValoresGuardadosSonEstables() {
+        assertEquals(
+            mapOf(
+                "dock_size" to "normal",
+                "poster_height" to "normal",
+                "focus_scale" to "normal",
+                "clock_mode" to "system",
+                "backdrop_mode" to "app_color",
+                "backdrop_intensity" to "normal",
+                "show_continue_watching" to "true",
+                "show_recommendations" to "true",
+                "home_long_press" to "system_settings",
+            ),
+            HomeSettings().toMap(),
+        )
+    }
+
+    @Test
+    fun opcionesEnOrdenDeMenorAMayor() {
+        assertEquals(listOf(128, 160, 192), DockSize.entries.map { it.widthDp })
+        assertEquals(listOf(140, 170, 200), PosterHeight.entries.map { it.dp })
+        assertEquals(listOf(1.00f, 1.05f, 1.08f, 1.12f), FocusScale.entries.map { it.factor })
+    }
+}
