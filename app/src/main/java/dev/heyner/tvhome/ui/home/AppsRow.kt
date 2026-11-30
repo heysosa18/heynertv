@@ -1,5 +1,7 @@
 package dev.heyner.tvhome.ui.home
 
+import dev.heyner.tvhome.data.DockSize
+import dev.heyner.tvhome.data.FocusScale
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
@@ -52,8 +54,6 @@ import androidx.tv.material3.Text
 import dev.heyner.tvhome.data.model.AppEntry
 import dev.heyner.tvhome.ui.theme.TvHomeColors
 
-private val CardWidth = 160.dp
-private val CardHeight = 90.dp
 private val CardShape = RoundedCornerShape(14.dp)
 
 /**
@@ -77,6 +77,9 @@ fun AppsRow(
     movingPkg: String? = null,
     onMoveKey: (KeyEvent) -> Boolean = { false },
     onMovingFocusLost: () -> Unit = {},
+    /** Tamaño de las tarjetas y escala al enfocar (Ajustes). Por defecto, los de 1.0.0. */
+    cardSize: DockSize = DockSize.NORMAL,
+    focusedScale: Float = FocusScale.NORMAL.dockFactor,
 ) {
     LazyRow(
         modifier = modifier,
@@ -92,6 +95,8 @@ fun AppsRow(
                     app = app,
                     onClick = { onClick(app) },
                     onLongClick = { onLongClick(app) },
+                    cardSize = cardSize,
+                    focusedScale = focusedScale,
                     modifier = Modifier
                         .focusRequester(focusRequesterFor(app.packageName))
                         .focusProperties {
@@ -141,7 +146,14 @@ private fun Arrow(symbol: String, modifier: Modifier) {
 }
 
 @Composable
-private fun AppCard(app: AppEntry, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun AppCard(
+    app: AppEntry,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    cardSize: DockSize,
+    focusedScale: Float,
+    modifier: Modifier = Modifier,
+) {
     val banner = remember(app.packageName) { app.loadBanner()?.toImageBitmap(320, 180) }
     val icon = remember(app.packageName) {
         if (banner == null) app.loadIcon()?.toImageBitmap(96, 96) else null
@@ -149,9 +161,9 @@ private fun AppCard(app: AppEntry, onClick: () -> Unit, onLongClick: () -> Unit,
     Card(
         onClick = onClick,
         onLongClick = onLongClick,
-        modifier = modifier.size(CardWidth, CardHeight),
+        modifier = modifier.size(cardSize.widthDp.dp, cardSize.heightDp.dp),
         shape = CardDefaults.shape(CardShape),
-        scale = CardDefaults.scale(focusedScale = 1.1f),
+        scale = CardDefaults.scale(focusedScale = focusedScale),
         border = CardDefaults.border(
             focusedBorder = Border(BorderStroke(3.dp, Color.White), shape = CardShape),
         ),

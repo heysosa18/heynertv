@@ -1,5 +1,8 @@
 package dev.heyner.tvhome.ui.home
 
+import dev.heyner.tvhome.data.FocusScale
+import kotlin.math.ceil
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -58,10 +61,13 @@ import kotlinx.coroutines.launch
 
 private val PosterShape = RoundedCornerShape(12.dp)
 private val PlaceholderGray = Color(0xFF3A3F47)
-private const val FOCUSED_SCALE = 1.08f
 
 /** Espacio vertical para que el póster enfocado (escala 1.08) no se recorte: 170 * 0.04 ≈ 7 dp. */
 private val ScaleRoom = 8.dp
+
+/** Margen para que el póster enfocado no se recorte: al menos [ScaleRoom]. */
+private fun scaleRoom(posterHeightDp: Int, focusedScale: Float): Dp =
+    maxOf(ScaleRoom, ceil(posterHeightDp * (focusedScale - 1f) / 2f).dp)
 
 /**
  * Tira de contenido de la app enfocada: una sola LazyRow con todas las secciones seguidas.
@@ -79,6 +85,9 @@ fun ContentShelf(
     /** Avisa qué app muestra de verdad la tira (tras el fundido), para la navegación. */
     onDisplayed: (String?) -> Unit,
     modifier: Modifier = Modifier,
+    /** Alto de los pósters y escala al enfocar (Ajustes). Por defecto, los de 1.0.0. */
+    posterHeightDp: Int = POSTER_HEIGHT_DP,
+    focusedScale: Float = FocusScale.NORMAL.factor,
 ) {
     // Fundido al cambiar de app: sale la tira vieja (100 ms) y entra la nueva (220 ms).
     // Una sola tira compuesta a la vez y alfa sin capa fuera de pantalla (ModulateAlpha): el
@@ -118,7 +127,9 @@ fun ContentShelf(
         when (val s = shown) {
             is ShelfState.Content -> key(s.packageName) {
                 ShelfRow(
-                    entries = remember(s.app) { flattenShelf(s.app) },
+                    entries = remember(s.app, posterHeightDp) { flattenShelf(s.app, posterHeightDp) },
+                    posterHeightDp = posterHeightDp,
+                    focusedScale = focusedScale,
                     firstItemFocus = firstItemFocus,
                     upTarget = upTarget,
                     downTarget = downTarget,
@@ -148,7 +159,10 @@ private fun ShelfRow(
     downTarget: () -> FocusRequester,
     onItemFocused: (ContentItem) -> Unit,
     onItemClick: (ContentItem) -> Unit,
+    posterHeightDp: Int,
+    focusedScale: Float,
 ) {
+    val room = scaleRoom(posterHeightDp, focusedScale)
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var focusedTitle by remember { mutableStateOf<String?>(null) }
@@ -156,7 +170,7 @@ private fun ShelfRow(
     Column(modifier = Modifier.fillMaxWidth()) {
         LazyRow(
             state = listState,
-            contentPadding = PaddingValues(horizontal = Overscan.Horizontal, vertical = ScaleRoom),
+            contentPadding = PaddingValues(horizontal = Overscan.Horizontal, vertical = room),
             modifier = Modifier
                 .fillMaxWidth()
                 .onFocusChanged {
@@ -178,6 +192,9 @@ private fun ShelfRow(
                 PosterItem(
                     entry = entry,
                     onClick = { onItemClick(entry.item) },
+                    posterHeightDp = posterHeightDp,
+                    focusedScale = focusedScale,
+                    room = room,
                     modifier = Modifier.padding(start = startGap.dp),
                     cardModifier = Modifier
                         .then(if (entry.isFirst && firstItemFocus != null) Modifier.focusRequester(firstItemFocus) else Modifier)
@@ -220,6 +237,9 @@ private fun PosterItem(
     onClick: () -> Unit,
     modifier: Modifier,
     cardModifier: Modifier,
+    posterHeightDp: Int,
+    focusedScale: Float,
+    room: Dp,
 ) {
     val width = entry.widthDp.dp
     Column(modifier = modifier.width(width)) {
@@ -240,17 +260,24 @@ private fun PosterItem(
                 )
             }
         }
-        Spacer(Modifier.height(ScaleRoom))
-        PosterCard(entry.item, entry.widthDp, onClick, cardModifier)
+        Spacer(Modifier.height(room))
+        PosterCard(entry.item, entry.widthDp, posterHeightDp, focusedScale, onClick, cardModifier)
     }
 }
 
 @Composable
-private fun PosterCard(item: ContentItem, widthDp: Int, onClick: () -> Unit, modifier: Modifier) {
+private fun PosterCard(
+    item: ContentItem,
+    widthDp: Int,
+    heightDp: Int,
+    focusedScale: Float,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val wPx = with(density) { widthDp.dp.roundToPx() }
-    val hPx = with(density) { POSTER_HEIGHT_DP.dp.roundToPx() }
+    val hPx = with(density) { heightDp.dp.roundToPx() }
     // Pedir a Coil el tamaño exacto de la tarjeta, no la imagen original.
     val request = remember(item.posterUri, wPx, hPx) {
         // crossfade: el póster aparece con fundido sobre el gris en vez de saltar.
@@ -258,9 +285,9 @@ private fun PosterCard(item: ContentItem, widthDp: Int, onClick: () -> Unit, mod
     }
     Card(
         onClick = onClick,
-        modifier = modifier.size(widthDp.dp, POSTER_HEIGHT_DP.dp),
+        modifier = modifier.size(widthDp.dp, heightDp.dp),
         shape = CardDefaults.shape(PosterShape),
-        scale = CardDefaults.scale(focusedScale = FOCUSED_SCALE),
+        scale = CardDefaults.scale(focusedScale = focusedScale),
         border = CardDefaults.border(
             focusedBorder = Border(BorderStroke(3.dp, Color.White), shape = PosterShape),
         ),

@@ -22,12 +22,39 @@ const val POSTER_MAX_WIDTH_DP = 320
 const val FOCUS_DEBOUNCE_MS = 250L
 const val SHELF_CONTINUE_TITLE = "Seguir viendo"
 
-/** Ancho del póster para 170 dp de alto. Aspecto nulo o inválido → 16:9 (302). Acotado a 100..320. */
-fun posterWidthDp(aspect: Float?): Int {
+/**
+ * Ancho del póster para [heightDp] de alto. Aspecto nulo o inválido → 16:9 (302 a 170 dp).
+ * Acotado a 100..320 a 170 dp; los límites escalan con el alto.
+ */
+fun posterWidthDp(aspect: Float?, heightDp: Int = POSTER_HEIGHT_DP): Int {
     if (aspect == null || aspect.isNaN() || aspect.isInfinite() || aspect <= 0f) {
-        return (POSTER_HEIGHT_DP * 16f / 9f).roundToInt()
+        return (heightDp * 16f / 9f).roundToInt()
     }
-    return (POSTER_HEIGHT_DP * aspect).roundToInt().coerceIn(POSTER_MIN_WIDTH_DP, POSTER_MAX_WIDTH_DP)
+    val k = heightDp.toFloat() / POSTER_HEIGHT_DP
+    val min = (POSTER_MIN_WIDTH_DP * k).roundToInt()
+    val max = (POSTER_MAX_WIDTH_DP * k).roundToInt()
+    return (heightDp * aspect).roundToInt().coerceIn(min, max)
+}
+
+/**
+ * Quita de cada app la sección "Continuar viendo" y/o las de recomendaciones (el resto).
+ * Con todo activado devuelve el mismo objeto. Permiso, error o null no se tocan.
+ */
+fun filterSections(
+    result: TvContentResult?,
+    showContinueWatching: Boolean,
+    showRecommendations: Boolean,
+): TvContentResult? {
+    if (result !is TvContentResult.Ok || (showContinueWatching && showRecommendations)) return result
+    return TvContentResult.Ok(
+        result.byPackage.mapValues { (_, app) ->
+            app.copy(
+                sections = app.sections.filter {
+                    if (it.title == CONTINUE_WATCHING_TITLE) showContinueWatching else showRecommendations
+                },
+            )
+        },
+    )
 }
 
 const val TITLE_MAX_LINES = 2
@@ -158,11 +185,11 @@ const val SHELF_ITEM_GAP_DP = 12
 const val SHELF_SECTION_GAP_DP = 28
 
 /** Aplana las secciones en una lista para una sola LazyRow. "Continuar viendo" → "Seguir viendo". */
-fun flattenShelf(app: AppContent): List<ShelfEntry> {
+fun flattenShelf(app: AppContent, posterHeightDp: Int = POSTER_HEIGHT_DP): List<ShelfEntry> {
     val out = ArrayList<ShelfEntry>()
     val total = app.sections.sumOf { it.items.size }
     for (section in app.sections) {
-        val widths = section.items.map { posterWidthDp(it.aspect) }
+        val widths = section.items.map { posterWidthDp(it.aspect, posterHeightDp) }
         val sectionWidth = widths.sum() + SHELF_ITEM_GAP_DP * (widths.size - 1).coerceAtLeast(0)
         val title = if (section.title == CONTINUE_WATCHING_TITLE) SHELF_CONTINUE_TITLE else section.title
         section.items.forEachIndexed { i, item ->

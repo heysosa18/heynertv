@@ -47,6 +47,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
     val shelf by viewModel.shelf.collectAsState()
     val homeAssigned by viewModel.homeAssigned.collectAsState()
     val allApps by viewModel.allApps.collectAsState()
+    val settings by viewModel.settings.collectAsState()
     // P8: modo mover (mantener OK sobre una app) y diálogo "Apps" (mantener OK en el engranaje).
     var movingPkg by remember { mutableStateOf<String?>(null) }
     val moveKeys = remember { arrayOfNulls<MoveModeKeys>(1) }
@@ -203,6 +204,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 homeAssigned = homeAssigned,
                 hint = if (movingPkg != null) "‹ ›  para mover    ·    OK  para dejarla aquí" else null,
                 onSettingsLongClick = { showAppsDialog = true },
+                clockMode = settings.clockMode,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Overscan.Horizontal)
@@ -221,9 +223,11 @@ fun HomeScreen(viewModel: HomeViewModel) {
                     onItemFocused = viewModel::onShelfItemFocused,
                     onItemClick = { item -> launchContent(context, item, apps) },
                     onDisplayed = { displayedShelf[0] = it },
+                    posterHeightDp = settings.posterHeight.dp,
+                    focusedScale = settings.focusScale.factor,
                 )
             }
-            Dock {
+            Dock(cardHeight = settings.dockSize.heightDp.dp) {
                 if (apps.isEmpty()) {
                     Text(
                         text = "Cargando apps…",
@@ -245,6 +249,8 @@ fun HomeScreen(viewModel: HomeViewModel) {
                         movingPkg = movingPkg,
                         onMoveKey = onMoveKey,
                         onMovingFocusLost = { movingPkg = null },
+                        cardSize = settings.dockSize,
+                        focusedScale = settings.focusScale.dockFactor,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

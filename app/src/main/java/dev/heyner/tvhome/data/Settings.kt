@@ -21,11 +21,12 @@ enum class PosterHeight(override val key: String, val dp: Int) : Keyed {
     LARGE("large", 200),
 }
 
-enum class FocusScale(override val key: String, val factor: Float) : Keyed {
-    NONE("none", 1.00f),
-    SUBTLE("subtle", 1.05f),
-    NORMAL("normal", 1.08f),
-    STRONG("strong", 1.12f),
+/** [factor]: pósters; [dockFactor]: tarjetas del dock (en 1.0.0 eran 1.08 y 1.10). */
+enum class FocusScale(override val key: String, val factor: Float, val dockFactor: Float) : Keyed {
+    NONE("none", 1.00f, 1.00f),
+    SUBTLE("subtle", 1.05f, 1.06f),
+    NORMAL("normal", 1.08f, 1.10f),
+    STRONG("strong", 1.12f, 1.15f),
 }
 
 enum class ClockMode(override val key: String) : Keyed {

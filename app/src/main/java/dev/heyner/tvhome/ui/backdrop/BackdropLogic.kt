@@ -1,5 +1,8 @@
 package dev.heyner.tvhome.ui.backdrop
 
+import dev.heyner.tvhome.data.BackdropIntensity
+import dev.heyner.tvhome.data.BackdropMode
+
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
@@ -47,17 +50,45 @@ fun darken(color: Int, factor: Float): Int {
     return (0xFF shl 24) or ((r(color) * f).toInt() shl 16) or ((g(color) * f).toInt() shl 8) or (b(color) * f).toInt()
 }
 
+/** Casi negro del final del degradado (y de todo el fondo en "Negro fijo"). */
+const val NEAR_BLACK_ARGB: Int = 0xFF08090C.toInt()
+
+/** Estilo del fondo según los ajustes. */
+data class BackdropStyle(
+    val mode: BackdropMode = BackdropMode.APP_COLOR,
+    val intensity: BackdropIntensity = BackdropIntensity.NORMAL,
+)
+
+/** Qué fondo generar: app enfocada + estilo. */
+data class BackdropRequest(val packageName: String, val style: BackdropStyle)
+
+/** Colores del degradado vertical (arriba, 55 %, abajo). */
+fun gradientStops(color: Int, mode: BackdropMode, intensity: BackdropIntensity): IntArray = when (mode) {
+    BackdropMode.APP_COLOR -> intArrayOf(
+        darken(color, intensity.topFactor),
+        darken(color, intensity.midFactor),
+        NEAR_BLACK_ARGB,
+    )
+    BackdropMode.BLACK -> intArrayOf(NEAR_BLACK_ARGB, NEAR_BLACK_ARGB, NEAR_BLACK_ARGB)
+}
+
+/** Clave de caché: en "Negro fijo" todas las apps comparten el mismo fondo. */
+fun backdropKey(pkg: String, style: BackdropStyle): String = when (style.mode) {
+    BackdropMode.BLACK -> "black"
+    BackdropMode.APP_COLOR -> "$pkg|${style.intensity.key}"
+}
+
 /**
- * Fondo de la app enfocada: el foco se debouncea [debounceMs] y cada cambio cancela la
- * generación en curso ([mapLatest]).
+ * Fondo de la app enfocada: el foco (o el estilo) se debouncea [debounceMs] y cada cambio
+ * cancela la generación en curso ([mapLatest]).
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-fun <T> backdropStates(
-    focusedPackage: Flow<String?>,
+fun <K : Any, T> backdropStates(
+    requests: Flow<K?>,
     debounceMs: Long = BACKDROP_DEBOUNCE_MS,
-    generate: suspend (String) -> T,
+    generate: suspend (K) -> T,
 ): Flow<T> =
-    focusedPackage.debounce(debounceMs)
+    requests.debounce(debounceMs)
         .filterNotNull()
         .distinctUntilChanged()
         .mapLatest { generate(it) }

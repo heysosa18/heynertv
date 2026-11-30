@@ -12,6 +12,8 @@ import androidx.lifecycle.viewModelScope
 import dev.heyner.tvhome.data.AppPrefs
 import dev.heyner.tvhome.data.AppsRepository
 import dev.heyner.tvhome.data.Prefs
+import dev.heyner.tvhome.data.HomeSettings
+import dev.heyner.tvhome.data.SettingsStore
 import dev.heyner.tvhome.data.hideApp
 import dev.heyner.tvhome.data.moveApp
 import dev.heyner.tvhome.data.orderApps
@@ -22,9 +24,12 @@ import dev.heyner.tvhome.data.model.AppEntry
 import dev.heyner.tvhome.data.model.ContentItem
 import dev.heyner.tvhome.data.model.TvContentResult
 import dev.heyner.tvhome.ui.backdrop.BackdropRepository
+import dev.heyner.tvhome.ui.backdrop.BackdropRequest
 import dev.heyner.tvhome.ui.backdrop.BackdropState
+import dev.heyner.tvhome.ui.backdrop.BackdropStyle
 import dev.heyner.tvhome.ui.backdrop.backdropStates
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -33,7 +38,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -45,6 +52,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val content: StateFlow<TvContentResult?> = tvContent.content
 
     private val prefs = Prefs(app)
+    private val settingsStore = SettingsStore(app)
+
+    /** Ajustes de HeynerTV. Vale los de fábrica hasta que se lee el DataStore. */
+    val settings: StateFlow<HomeSettings> =
+        settingsStore.settings.stateIn(viewModelScope, SharingStarted.Eagerly, HomeSettings())
 
     /** Todas las apps con ícono de TV (null = aún no cargadas). */
     private val installed = MutableStateFlow<List<AppEntry>?>(null)
@@ -72,8 +84,16 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val focusedPackage: StateFlow<String?> = focus.focusedPackage
     val focusArea: StateFlow<FocusArea> = focus.area
 
-    /** Tira de la app enfocada, con debounce de 250 ms sobre el foco. */
-    val shelf: StateFlow<ShelfState> = shelfStates(focus.focusedPackage, tvContent.content)
+    /**
+     * Tira de la app enfocada, con debounce de 250 ms sobre el foco. Espera a leer los ajustes
+     * (flujo del store, no [settings]) para no mostrar un instante una tira oculta.
+     */
+    val shelf: StateFlow<ShelfState> = shelfStates(
+        focus.focusedPackage,
+        combine(tvContent.content, settingsStore.settings) { r, s ->
+            filterSections(r, s.showContinueWatching, s.showRecommendations)
+        },
+    )
         .stateIn(viewModelScope, SharingStarted.Eagerly, ShelfState.Loading)
 
     private val backdrops = BackdropRepository()
@@ -135,7 +155,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         reload()
         reloadContent()
         viewModelScope.launch {
-            backdropStates(focus.focusedPackage) { pkg -> backdrops.get(pkg, appEntry(pkg)) }
+            val requests = combine(focus.focusedPackage, backdropStyle()) { pkg, style ->
+                pkg?.let { BackdropRequest(it, style) }
+            }
+            backdropStates(requests) { r -> backdrops.get(r.packageName, appEntry(r.packageName), r.style) }
                 .collect { _backdrop.value = it }
         }
         pregenerateFirstBackdrop()
@@ -148,13 +171,17 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private fun pregenerateFirstBackdrop() {
         viewModelScope.launch {
             val first = _apps.first { it.isNotEmpty() }.first().packageName
-            val state = backdrops.get(first, appEntry(first))
+            val state = backdrops.get(first, appEntry(first), backdropStyle().first())
             val pkg = focus.focusedPackage.value
             if (_backdrop.value == BackdropState.Default && (pkg == null || pkg == first)) {
                 _backdrop.value = state
             }
         }
     }
+
+    /** Estilo del fondo según los ajustes guardados (espera a leerlos). */
+    private fun backdropStyle(): Flow<BackdropStyle> =
+        settingsStore.settings.map { BackdropStyle(it.backdropMode, it.backdropIntensity) }.distinctUntilChanged()
 
     /** Relee TvProvider (al iniciar y cuando se concede el permiso). */
     fun reloadContent() {

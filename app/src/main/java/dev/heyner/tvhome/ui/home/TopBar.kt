@@ -1,5 +1,6 @@
 package dev.heyner.tvhome.ui.home
 
+import dev.heyner.tvhome.data.ClockMode
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +48,7 @@ fun TopBar(
     hint: String? = null,
     onSettingsLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    clockMode: ClockMode = ClockMode.SYSTEM,
 ) {
     val context = LocalContext.current
     Row(
@@ -71,7 +73,7 @@ fun TopBar(
                 modifier = Modifier.weight(1f),
             )
         }
-        Clock()
+        if (clockMode != ClockMode.HIDDEN) Clock(clockMode)
         IconButton(
             onClick = { openSystemSettings(context) },
             onLongClick = onSettingsLongClick,
@@ -90,14 +92,14 @@ fun TopBar(
 
 /** Reloj que se actualiza en cada cambio de minuto, solo mientras la Activity es visible. */
 @Composable
-private fun Clock() {
+private fun Clock(mode: ClockMode) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var text by remember { mutableStateOf(currentClockText(context)) }
-    LaunchedEffect(lifecycleOwner) {
+    var text by remember(mode) { mutableStateOf(currentClockText(context, mode)) }
+    LaunchedEffect(lifecycleOwner, mode) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                text = currentClockText(context)
+                text = currentClockText(context, mode)
                 delay(millisToNextMinute(System.currentTimeMillis()))
             }
         }
@@ -105,11 +107,11 @@ private fun Clock() {
     Text(text = text, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
 }
 
-private fun currentClockText(context: Context): String {
+private fun currentClockText(context: Context, mode: ClockMode): String {
     val now = Calendar.getInstance()
     return formatClock(
         now.get(Calendar.HOUR_OF_DAY),
         now.get(Calendar.MINUTE),
-        DateFormat.is24HourFormat(context),
+        clockIs24(mode, DateFormat.is24HourFormat(context)) ?: false,
     )
 }

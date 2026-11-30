@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.util.Log
+import dev.heyner.tvhome.data.BackdropMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -18,13 +19,18 @@ import kotlinx.coroutines.withContext
  */
 class BackdropRenderer {
 
-    suspend fun render(banner: Drawable?): Bitmap = withContext(Dispatchers.Default) {
-        val color = banner?.let { rasterize(it) }?.let { dominantColor(it) } ?: DEFAULT_BACKDROP_COLOR
+    suspend fun render(banner: Drawable?, style: BackdropStyle = BackdropStyle()): Bitmap = withContext(Dispatchers.Default) {
+        // "Negro fijo" no necesita el color del banner.
+        val color = if (style.mode == BackdropMode.BLACK) {
+            DEFAULT_BACKDROP_COLOR
+        } else {
+            banner?.let { rasterize(it) }?.let { dominantColor(it) } ?: DEFAULT_BACKDROP_COLOR
+        }
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val paint = Paint()
         paint.shader = LinearGradient(
             0f, 0f, 0f, H.toFloat(),
-            intArrayOf(darken(color, TOP_FACTOR), darken(color, MID_FACTOR), NEAR_BLACK),
+            gradientStops(color, style.mode, style.intensity),
             floatArrayOf(0f, 0.55f, 1f),
             Shader.TileMode.CLAMP,
         )
@@ -50,8 +56,5 @@ class BackdropRenderer {
         /** Banner rasterizado (16:9) para sacar el color. */
         const val BW = 160
         const val BH = 90
-        const val TOP_FACTOR = 0.65f
-        const val MID_FACTOR = 0.35f
-        val NEAR_BLACK = android.graphics.Color.rgb(8, 9, 12)
     }
 }

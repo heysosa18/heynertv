@@ -14,13 +14,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 
 /** Medidas del dock (diseño v2). */
 object DockSpec {
     /** Margen lateral: el dock va de x=32 a x=928 dp en un lienzo de 960. */
     val SideMargin = 32.dp
-    /** Alto: tarjeta 90 + 16 arriba + 16 abajo. */
-    val Height = 122.dp
+    /** Margen vertical entre la tarjeta y el borde del dock. */
+    val VerticalPadding = 16.dp
+    /** Alto con la tarjeta de 1.0.0: 90 + 16 arriba + 16 abajo. */
+    val Height = 90.dp + VerticalPadding * 2
     val CornerRadius = 28.dp
     val Fill = Color.White.copy(alpha = 0.12f)
     val BorderColor = Color.White.copy(alpha = 0.22f)
@@ -34,12 +37,16 @@ private val DockShape = RoundedCornerShape(DockSpec.CornerRadius)
  * El contenido se recorta a la forma del dock.
  */
 @Composable
-fun Dock(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+fun Dock(
+    modifier: Modifier = Modifier,
+    cardHeight: Dp = 90.dp,
+    content: @Composable BoxScope.() -> Unit,
+) {
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = DockSpec.SideMargin)
-            .height(DockSpec.Height)
+            .height(cardHeight + DockSpec.VerticalPadding * 2)
             .clip(DockShape)
             .background(DockSpec.Fill)
             .border(DockSpec.BorderWidth, DockSpec.BorderColor, DockShape),
