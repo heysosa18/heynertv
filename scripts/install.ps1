@@ -18,7 +18,7 @@ param(
 $Package    = 'dev.heyner.tvhome'
 $Permission = 'android.permission.READ_TV_LISTINGS'
 
-if (-not $Apk) { $Apk = Join-Path $ProjectRoot 'dist\tvhome-1.0.0.apk' }
+if (-not $Apk) { $Apk = Join-Path $ProjectRoot 'dist\tvhome-1.1.0.apk' }
 if (-not (Test-Path $Apk)) { throw "No existe $Apk. Compila con: ./gradlew test assembleRelease y copia la APK a dist/." }
 
 # adb escribe los fallos en stderr; con ErrorActionPreference=Stop, PowerShell 5.1 los convierte

@@ -1,14 +1,15 @@
 # HeynerTV
 
 Launcher propio para **Chromecast con Google TV** (Android 14, 2 GB de RAM).
-Paquete: `dev.heyner.tvhome` (nombre de trabajo: TvHome). Versión **1.0.0**.
+Paquete: `dev.heyner.tvhome` (nombre de trabajo: TvHome). Versión **1.1.0**.
 
 Qué hace:
 - Dock inferior translúcido con tus apps (ordenables: mantener OK sobre una app → ‹ › para moverla).
 - Arriba, el contenido de la app enfocada: "Seguir viendo" y recomendaciones que cada app publica en TvProvider. OK sobre un póster lo abre en su app.
 - Fondo con el color de la app enfocada.
-- Reloj y engranaje: OK abre Ajustes del sistema; mantener OK abre "Apps" (mostrar/ocultar apps).
-- El botón Home del control abre HeynerTV (servicio de accesibilidad propio, como Projectivy). Mantener Home abre Ajustes.
+- Reloj y engranaje: OK abre Ajustes del sistema; mantener OK abre un menú: "Ajustes de HeynerTV", "Ajustes del sistema" y "Orden y apps visibles".
+- Ajustes de HeynerTV (1.1.0): tamaño del dock, altura de pósters, zoom al enfocar, reloj (sistema / 12 h / 24 h / oculto), fondo (color de la app o negro) y su intensidad, mostrar "Seguir viendo" y recomendaciones, y qué hace mantener Home. OK o › cambia el valor, ‹ vuelve al anterior; el home cambia en vivo detrás del panel. "Restablecer" vuelve a los valores de fábrica.
+- El botón Home del control abre HeynerTV (servicio de accesibilidad propio, como Projectivy). Mantener Home hace lo que elijas en Ajustes (por defecto, abre los Ajustes del sistema).
 
 Kotlin + Jetpack Compose for TV. Sin Android Studio: todo por línea de comandos.
 
@@ -19,7 +20,7 @@ Requisitos: JDK 17+ (`JAVA_HOME`), Android SDK con `platforms;android-37.2`. Gra
 ```bash
 ./gradlew test assembleRelease
 ```
-APK: `app/build/outputs/apk/release/app-release.apk` (~1,3 MB, R8). Copiarla a `dist/tvhome-1.0.0.apk` para instalar.
+APK: `app/build/outputs/apk/release/app-release.apk` (~1,3 MB, R8). Copiarla a `dist/tvhome-1.1.0.apk` para instalar.
 
 **Firma:** la release se firma con el keystore propio de `~/.android/tvhome-release.jks`, cuyos datos lee Gradle de `~/.android/tvhome-release.properties` (ambos fuera del repositorio; se crean una vez con `scripts\new-keystore.ps1`). Si ese archivo no existe, Gradle avisa y firma con la clave debug. **Guarda una copia de los dos archivos:** sin ellos, actualizar obliga a desinstalar.
 
@@ -32,7 +33,7 @@ Para desarrollar: `./gradlew assembleDebug` (más lenta en el dispositivo; la fl
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\install.ps1
    ```
-   Conecta por ADB (descubre IP y puerto solo; si tienes varios dispositivos, define `$env:TVHOME_IP` o pasa `-Ip`), instala `dist/tvhome-1.0.0.apk`, da el permiso `READ_TV_LISTINGS` y pregunta si el botón Home debe abrir HeynerTV.
+   Conecta por ADB (descubre IP y puerto solo; si tienes varios dispositivos, define `$env:TVHOME_IP` o pasa `-Ip`), instala `dist/tvhome-1.1.0.apk`, da el permiso `READ_TV_LISTINGS` y pregunta si el botón Home debe abrir HeynerTV.
 
 Si la HeynerTV instalada tiene otra firma, el script lo dice y pregunta antes de desinstalarla (se pierden orden y ocultas).
 
