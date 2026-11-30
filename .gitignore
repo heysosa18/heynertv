@@ -26,3 +26,7 @@ signing.properties
 *.exe
 backups/
 *.log
+
+# Notas locales de Claude (rutas del equipo)
+CLAUDE.local.md
+.claude/settings.local.json
