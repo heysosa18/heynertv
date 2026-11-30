@@ -18,8 +18,19 @@ param(
 $Package    = 'dev.heyner.tvhome'
 $Permission = 'android.permission.READ_TV_LISTINGS'
 
-if (-not $Apk) { $Apk = Join-Path $ProjectRoot 'dist\tvhome-1.1.0.apk' }
-if (-not (Test-Path $Apk)) { throw "No existe $Apk. Compila con: ./gradlew test assembleRelease y copia la APK a dist/." }
+# La tvhome-<versión>.apk con la versión más alta (1.10.0 > 1.9.0); otros nombres se ignoran.
+function Get-LatestApk([string]$Dir) {
+    Get-ChildItem -Path $Dir -Filter 'tvhome-*.apk' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '^tvhome-\d+(\.\d+){1,3}\.apk$' } |
+        Sort-Object { [version]($_.BaseName -replace '^tvhome-', '') } |
+        Select-Object -Last 1 -ExpandProperty FullName
+}
+
+if (-not $Apk) {
+    $Apk = Get-LatestApk (Join-Path $ProjectRoot 'dist')
+    if (-not $Apk) { $Apk = Join-Path $ProjectRoot 'dist\tvhome-*.apk' }
+}
+if (-not (Test-Path -LiteralPath $Apk)) { throw "No existe $Apk. Compila con: ./gradlew test assembleRelease (deja la APK en dist/)." }
 
 # adb escribe los fallos en stderr; con ErrorActionPreference=Stop, PowerShell 5.1 los convierte
 # en excepción. Aquí se capturan como texto para poder leer el motivo.

@@ -67,6 +67,17 @@ android {
     sourceSets["main"].res.srcDir("src/local/res")
 }
 
+// Deja la release en dist/tvhome-<versión>.apk, de donde la toma scripts/install.ps1.
+tasks.register<Copy>("copyReleaseApk") {
+    val apkName = "tvhome-${android.defaultConfig.versionName}.apk"
+    // Sin dependsOn, Gradle 9 falla por usar la salida de otra tarea; además, si el build falla no se copia nada.
+    dependsOn("packageRelease")
+    from(layout.buildDirectory.file("outputs/apk/release/app-release.apk"))
+    into(rootProject.layout.projectDirectory.dir("dist"))
+    rename { apkName }
+}
+tasks.matching { it.name == "assembleRelease" }.configureEach { finalizedBy("copyReleaseApk") }
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
