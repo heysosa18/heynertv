@@ -28,6 +28,15 @@ class AppEntryTest {
     }
 
     @Test
+    fun otraActividadDeLanzamientoCambiaIgualdad() {
+        // Una app puede cambiar de actividad sin actualizarse: el intent guardado ya no sirve.
+        assertNotEquals(
+            AppEntry("a", "A", null, updatedAt = 1, launchComponent = "a/.Principal"),
+            AppEntry("a", "A", null, updatedAt = 1, launchComponent = "a/.Navidad"),
+        )
+    }
+
+    @Test
     fun otroNombreUOtroPaqueteNoEsIgual() {
         val app = AppEntry("a", "A", null, updatedAt = 1)
 

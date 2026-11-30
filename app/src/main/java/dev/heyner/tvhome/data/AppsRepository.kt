@@ -59,11 +59,13 @@ class AppsRepository(context: Context) {
             .filter { it.activityInfo.packageName !in ALWAYS_EXCLUDED }
             .map { ri ->
                 val ai = ri.activityInfo
+                val launch = pm.getLeanbackLaunchIntentForPackage(ai.packageName)
                 AppEntry(
                     packageName = ai.packageName,
                     label = ri.loadLabel(pm).toString(),
-                    launchIntent = pm.getLeanbackLaunchIntentForPackage(ai.packageName),
+                    launchIntent = launch,
                     updatedAt = runCatching { pm.getPackageInfo(ai.packageName, 0).lastUpdateTime }.getOrDefault(0L),
+                    launchComponent = launch?.component?.flattenToString(),
                     loadBanner = {
                         bannerOverride(ai.packageName) ?: ai.loadBanner(pm) ?: ai.applicationInfo.loadBanner(pm)
                     },
