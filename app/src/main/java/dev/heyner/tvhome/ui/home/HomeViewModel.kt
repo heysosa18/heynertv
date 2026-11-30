@@ -9,7 +9,10 @@ import android.os.Build
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.heyner.tvhome.data.AppArt
+import dev.heyner.tvhome.data.AppArtCache
 import dev.heyner.tvhome.data.AppPrefs
+import dev.heyner.tvhome.data.BackdropMode
 import dev.heyner.tvhome.data.AppsRepository
 import dev.heyner.tvhome.data.Prefs
 import dev.heyner.tvhome.data.HomeSettings
@@ -34,6 +37,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -95,6 +99,15 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         },
     )
         .stateIn(viewModelScope, SharingStarted.Eagerly, ShelfState.Loading)
+
+    /** Banners e íconos del dock, compartidos con el fondo. */
+    private val artCache = AppArtCache()
+
+    /** Imagen de [app], rasterizada fuera del hilo principal (una vez por versión de la app). */
+    suspend fun art(app: AppEntry): AppArt = artCache.get(app)
+
+    /** Imagen de [app] si ya está en caché, sin esperar. */
+    fun peekArt(app: AppEntry): AppArt? = artCache.peek(app)
 
     private val backdrops = BackdropRepository()
     private val _backdrop = MutableStateFlow<BackdropState>(BackdropState.Default)
@@ -174,11 +187,19 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             val requests = combine(focus.focusedPackage, backdropStyle()) { pkg, style ->
                 pkg?.let { BackdropRequest(it, style) }
             }
-            backdropStates(requests) { r -> backdrops.get(r.packageName, appEntry(r.packageName), r.style) }
+            backdropStates(requests) { r -> backdrops.get(r.packageName, bannerFor(r.packageName, r.style), r.style) }
                 .collect { _backdrop.value = it }
         }
         pregenerateFirstBackdrop()
+        // Precarga las imágenes del dock en su orden; una lista nueva corta la anterior.
+        viewModelScope.launch {
+            _apps.collectLatest { list -> list.forEach { artCache.get(it) } }
+        }
     }
+
+    /** Banner para el fondo; "Negro" no lo necesita. */
+    private suspend fun bannerFor(pkg: String, style: BackdropStyle) =
+        if (style.mode == BackdropMode.BLACK) null else appEntry(pkg)?.let { artCache.get(it).banner }
 
     /**
      * Genera el fondo de la primera app en cuanto hay apps, sin esperar el debounce,
@@ -187,7 +208,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private fun pregenerateFirstBackdrop() {
         viewModelScope.launch {
             val first = _apps.first { it.isNotEmpty() }.first().packageName
-            val state = backdrops.get(first, appEntry(first), backdropStyle().first())
+            val style = backdropStyle().first()
+            val state = backdrops.get(first, bannerFor(first, style), style)
             val pkg = focus.focusedPackage.value
             if (_backdrop.value == BackdropState.Default && (pkg == null || pkg == first)) {
                 _backdrop.value = state

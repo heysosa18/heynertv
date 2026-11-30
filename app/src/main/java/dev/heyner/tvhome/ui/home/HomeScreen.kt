@@ -18,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
@@ -276,6 +277,9 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 } else {
                     AppsRow(
                         apps = apps,
+                        artFor = { app ->
+                            produceState(initialValue = viewModel.peekArt(app), app) { value = viewModel.art(app) }.value
+                        },
                         focusRequesterFor = requesterFor,
                         upTarget = upFromDock,
                         onFocused = { viewModel.onAppFocused(it.packageName) },

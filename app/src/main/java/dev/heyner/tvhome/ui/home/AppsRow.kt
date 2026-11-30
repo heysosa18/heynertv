@@ -2,10 +2,6 @@ package dev.heyner.tvhome.ui.home
 
 import dev.heyner.tvhome.data.DockSize
 import dev.heyner.tvhome.data.FocusScale
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.Drawable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +36,6 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
@@ -51,6 +46,7 @@ import androidx.tv.material3.Border
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Text
+import dev.heyner.tvhome.data.AppArt
 import dev.heyner.tvhome.data.model.AppEntry
 import dev.heyner.tvhome.ui.theme.TvHomeColors
 
@@ -67,6 +63,8 @@ private val CardBg = TvHomeColors.Surface
 @Composable
 fun AppsRow(
     apps: List<AppEntry>,
+    /** Imagen de cada app (null = aún cargando); la da la caché del ViewModel. */
+    artFor: @Composable (AppEntry) -> AppArt?,
     focusRequesterFor: (String) -> FocusRequester,
     upTarget: () -> FocusRequester,
     onFocused: (AppEntry) -> Unit,
@@ -93,6 +91,7 @@ fun AppsRow(
             MovableCard(moving = moving) {
                 AppCard(
                     app = app,
+                    art = artFor(app),
                     onClick = { onClick(app) },
                     onLongClick = { onLongClick(app) },
                     cardSize = cardSize,
@@ -148,16 +147,15 @@ private fun Arrow(symbol: String, modifier: Modifier) {
 @Composable
 private fun AppCard(
     app: AppEntry,
+    art: AppArt?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     cardSize: DockSize,
     focusedScale: Float,
     modifier: Modifier = Modifier,
 ) {
-    val banner = remember(app.packageName) { app.loadBanner()?.toImageBitmap(320, 180) }
-    val icon = remember(app.packageName) {
-        if (banner == null) app.loadIcon()?.toImageBitmap(96, 96) else null
-    }
+    val banner = remember(art) { art?.banner?.asImageBitmap() }
+    val icon = remember(art) { art?.icon?.asImageBitmap() }
     Card(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -169,7 +167,9 @@ private fun AppCard(
         ),
         colors = CardDefaults.colors(containerColor = CardBg),
     ) {
-        if (banner != null) {
+        if (art == null) {
+            // Cargando: solo el fondo de la tarjeta, sin el nombre, para que no parpadee.
+        } else if (banner != null) {
             Image(
                 bitmap = banner,
                 contentDescription = app.label,
@@ -197,14 +197,4 @@ private fun AppCard(
             }
         }
     }
-}
-
-private fun Drawable.toImageBitmap(defaultW: Int, defaultH: Int): ImageBitmap {
-    if (this is BitmapDrawable && bitmap != null) return bitmap.asImageBitmap()
-    val w = if (intrinsicWidth > 0) intrinsicWidth else defaultW
-    val h = if (intrinsicHeight > 0) intrinsicHeight else defaultH
-    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    setBounds(0, 0, w, h)
-    draw(Canvas(bmp))
-    return bmp.asImageBitmap()
 }

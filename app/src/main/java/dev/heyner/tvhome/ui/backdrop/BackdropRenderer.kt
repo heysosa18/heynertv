@@ -5,7 +5,6 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
-import android.graphics.drawable.Drawable
 import android.util.Log
 import dev.heyner.tvhome.data.BackdropMode
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +18,7 @@ import kotlinx.coroutines.withContext
  */
 class BackdropRenderer {
 
-    suspend fun render(banner: Drawable?, style: BackdropStyle = BackdropStyle()): Bitmap = withContext(Dispatchers.Default) {
+    suspend fun render(banner: Bitmap?, style: BackdropStyle = BackdropStyle()): Bitmap = withContext(Dispatchers.Default) {
         // "Negro fijo" no necesita el color del banner.
         val color = if (style.mode == BackdropMode.BLACK) {
             DEFAULT_BACKDROP_COLOR
@@ -38,11 +37,9 @@ class BackdropRenderer {
         bmp
     }
 
-    private fun rasterize(banner: Drawable): IntArray? = try {
-        val bmp = Bitmap.createBitmap(BW, BH, Bitmap.Config.ARGB_8888)
-        val d = banner.mutate()
-        d.setBounds(0, 0, BW, BH)
-        d.draw(Canvas(bmp))
+    /** Banner reducido a [BW]x[BH]; el original lo comparte el dock y no se toca. */
+    private fun rasterize(banner: Bitmap): IntArray? = try {
+        val bmp = Bitmap.createScaledBitmap(banner, BW, BH, true)
         IntArray(BW * BH).also { bmp.getPixels(it, 0, BW, 0, 0, BW, BH) }
     } catch (e: Exception) {
         Log.w(TAG, "Fondo: no se pudo leer el banner: $e")
@@ -53,7 +50,7 @@ class BackdropRenderer {
         const val TAG = "TvHome"
         const val W = 480
         const val H = 270
-        /** Banner rasterizado (16:9) para sacar el color. */
+        /** Banner reducido (16:9) para sacar el color. */
         const val BW = 160
         const val BH = 90
     }

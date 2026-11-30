@@ -1,11 +1,10 @@
 package dev.heyner.tvhome.ui.backdrop
 
+import android.graphics.Bitmap
 import android.util.Log
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import dev.heyner.tvhome.data.BackdropMode
-import dev.heyner.tvhome.data.model.AppEntry
 import kotlinx.coroutines.CancellationException
 
 /** Fondo que muestra la pantalla. [Default] = degradado genérico de la app. */
@@ -30,11 +29,11 @@ class BackdropRepository {
     private val renderer = BackdropRenderer()
     private val cache = BackdropCache()
 
-    suspend fun get(pkg: String, app: AppEntry?, style: BackdropStyle = BackdropStyle()): BackdropState {
+    /** [banner] = el del dock ([dev.heyner.tvhome.data.AppArtCache]); se ignora en "Negro". */
+    suspend fun get(pkg: String, banner: Bitmap?, style: BackdropStyle = BackdropStyle()): BackdropState {
         val key = backdropKey(pkg, style)
         cache[key]?.let { return it }
         return try {
-            val banner = if (style.mode == BackdropMode.BLACK) null else app?.loadBanner?.invoke()
             val ready = BackdropState.Ready(pkg, renderer.render(banner, style).asImageBitmap())
             cache.put(key, ready)
             ready
