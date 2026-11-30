@@ -41,9 +41,12 @@ class TvContentRepository(context: Context, private val scope: CoroutineScope) {
 
     private var refreshJob: Job? = null
     private var observerRegistered = false
+    private val gate = RefreshGate()
 
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-        override fun onChange(selfChange: Boolean) = scheduleRefresh()
+        override fun onChange(selfChange: Boolean) {
+            if (gate.onChange()) scheduleRefresh()
+        }
     }
 
     fun hasPermission(): Boolean =
@@ -73,8 +76,16 @@ class TvContentRepository(context: Context, private val scope: CoroutineScope) {
         refreshJob?.cancel()
         refreshJob = scope.launch {
             delay(REFRESH_DEBOUNCE_MS)
-            load()
+            // Se vuelve a preguntar: la app pudo ocultarse durante la espera.
+            if (gate.onChange()) load()
         }
+    }
+
+    /** Visible o no. Oculta no se consulta TvProvider; al volver se leen los cambios pendientes. */
+    fun setActive(active: Boolean) {
+        if (!gate.setActive(active)) return
+        refreshJob?.cancel()
+        refreshJob = scope.launch { load() }
     }
 
     fun close() {

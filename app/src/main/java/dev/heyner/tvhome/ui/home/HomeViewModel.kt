@@ -204,6 +204,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { tvContent.load() }
     }
 
+    /** ¿HeynerTV está en pantalla? Oculta no relee TvProvider. */
+    fun setVisible(visible: Boolean) = tvContent.setActive(visible)
+
     fun reload() {
         viewModelScope.launch {
             val inst = repo.loadInstalled()

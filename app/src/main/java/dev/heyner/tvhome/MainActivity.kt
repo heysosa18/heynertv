@@ -44,6 +44,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        vm.setVisible(true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        vm.setVisible(false)
+    }
+
     /** Momento del último onPause (uptime). */
     private var pausedAt = 0L
 
