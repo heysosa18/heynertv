@@ -1,0 +1,202 @@
+package dev.heyner.tvhome.ui.home
+
+import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import android.util.Log
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import dev.heyner.tvhome.data.AppPrefs
+import dev.heyner.tvhome.data.AppsRepository
+import dev.heyner.tvhome.data.Prefs
+import dev.heyner.tvhome.data.hideApp
+import dev.heyner.tvhome.data.moveApp
+import dev.heyner.tvhome.data.orderApps
+import dev.heyner.tvhome.data.reconcile
+import dev.heyner.tvhome.data.showApp
+import dev.heyner.tvhome.data.TvContentRepository
+import dev.heyner.tvhome.data.model.AppEntry
+import dev.heyner.tvhome.data.model.ContentItem
+import dev.heyner.tvhome.data.model.TvContentResult
+import dev.heyner.tvhome.ui.backdrop.BackdropRepository
+import dev.heyner.tvhome.ui.backdrop.BackdropState
+import dev.heyner.tvhome.ui.backdrop.backdropStates
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class HomeViewModel(app: Application) : AndroidViewModel(app) {
+    private val repo = AppsRepository(app)
+    private val tvContent = TvContentRepository(app, viewModelScope)
+
+    /** Caché del contenido de TvProvider por paquete. null = aún no cargado. */
+    val content: StateFlow<TvContentResult?> = tvContent.content
+
+    private val prefs = Prefs(app)
+
+    /** Todas las apps con ícono de TV (null = aún no cargadas). */
+    private val installed = MutableStateFlow<List<AppEntry>?>(null)
+
+    /** Preferencias ya ajustadas a lo instalado ahora. */
+    private val appPrefs: StateFlow<AppPrefs?> =
+        combine(installed.filterNotNull(), prefs.apps) { inst, p -> reconcile(p, inst.map { it.packageName }) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
+
+    /** Apps visibles de la fila, en el orden del usuario. */
+    val apps: StateFlow<List<AppEntry>> = _apps.asStateFlow()
+
+    /** Todas las apps para el diálogo "Apps", en el orden guardado (no cambia al alternar). */
+    val allApps: StateFlow<List<AppToggle>> =
+        combine(installed.filterNotNull(), appPrefs.filterNotNull()) { inst, p ->
+            val byPkg = inst.associateBy { it.packageName }
+            p.order.mapNotNull { pkg -> byPkg[pkg]?.let { AppToggle(it, visible = pkg !in p.hidden) } }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val focus = HomeFocus()
+
+    /** App enfocada en el dock. No cambia con el foco en la tira o en el engranaje. */
+    val focusedPackage: StateFlow<String?> = focus.focusedPackage
+    val focusArea: StateFlow<FocusArea> = focus.area
+
+    /** Tira de la app enfocada, con debounce de 250 ms sobre el foco. */
+    val shelf: StateFlow<ShelfState> = shelfStates(focus.focusedPackage, tvContent.content)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ShelfState.Loading)
+
+    private val backdrops = BackdropRepository()
+    private val _backdrop = MutableStateFlow<BackdropState>(BackdropState.Default)
+
+    /** Fondo de la app enfocada, con debounce de 400 ms; un cambio de foco cancela la generación. */
+    val backdrop: StateFlow<BackdropState> = _backdrop.asStateFlow()
+
+    private val _homeAssigned = MutableStateFlow(true)
+
+    /** ¿El botón Home abre TvHome? (servicio de accesibilidad activo). false → aviso en la barra. */
+    val homeAssigned: StateFlow<Boolean> = _homeAssigned.asStateFlow()
+
+    private val _homeInTvHome = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** Home pulsado estando ya en TvHome: el foco vuelve a la primera app del dock. */
+    val homeInTvHome: SharedFlow<Unit> = _homeInTvHome
+
+    fun setHomeAssigned(assigned: Boolean) {
+        _homeAssigned.value = assigned
+    }
+
+    fun onHomeInTvHome() {
+        _homeInTvHome.tryEmit(Unit)
+    }
+
+    private fun appEntry(pkg: String): AppEntry? = _apps.value.firstOrNull { it.packageName == pkg }
+
+    private val packageReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            Log.i(TAG, "Cambio de paquetes: ${intent.action} ${intent.data}")
+            // Una actualización emite REMOVED (replacing) y luego ADDED: no tratarla como
+            // desinstalación, o la app saldría de las preferencias y volvería oculta.
+            if (intent.action == Intent.ACTION_PACKAGE_REMOVED &&
+                intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+            ) {
+                return
+            }
+            reload()
+        }
+    }
+
+    init {
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            app.registerReceiver(packageReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            app.registerReceiver(packageReceiver, filter)
+        }
+        viewModelScope.launch {
+            combine(installed.filterNotNull(), appPrefs.filterNotNull()) { inst, p -> orderApps(inst, p) }
+                .collect { _apps.value = it }
+        }
+        reload()
+        reloadContent()
+        viewModelScope.launch {
+            backdropStates(focus.focusedPackage) { pkg -> backdrops.get(pkg, appEntry(pkg)) }
+                .collect { _backdrop.value = it }
+        }
+        pregenerateFirstBackdrop()
+    }
+
+    /**
+     * Genera el fondo de la primera app en cuanto hay apps, sin esperar el debounce,
+     * para que la pantalla inicial no se quede con el degradado genérico.
+     */
+    private fun pregenerateFirstBackdrop() {
+        viewModelScope.launch {
+            val first = _apps.first { it.isNotEmpty() }.first().packageName
+            val state = backdrops.get(first, appEntry(first))
+            val pkg = focus.focusedPackage.value
+            if (_backdrop.value == BackdropState.Default && (pkg == null || pkg == first)) {
+                _backdrop.value = state
+            }
+        }
+    }
+
+    /** Relee TvProvider (al iniciar y cuando se concede el permiso). */
+    fun reloadContent() {
+        viewModelScope.launch { tvContent.load() }
+    }
+
+    fun reload() {
+        viewModelScope.launch {
+            val inst = repo.loadInstalled()
+            installed.value = inst
+            // Guarda el resultado de ajustar (primera ejecución, apps nuevas o desinstaladas).
+            updatePrefs { it }
+        }
+    }
+
+    /** Mueve una app del dock ([delta] = -1 izquierda, +1 derecha). */
+    fun moveApp(pkg: String, delta: Int) = updatePrefs { moveApp(it, pkg, delta) }
+
+    /** Interruptor del diálogo "Apps". */
+    fun setAppVisible(pkg: String, visible: Boolean) =
+        updatePrefs { if (visible) showApp(it, pkg) else hideApp(it, pkg) }
+
+    private fun updatePrefs(change: (AppPrefs) -> AppPrefs) {
+        val pkgs = installed.value?.map { it.packageName } ?: return
+        viewModelScope.launch { prefs.update { change(reconcile(it, pkgs)) } }
+    }
+
+    fun onAppFocused(packageName: String) = focus.onDockFocused(packageName)
+
+    fun onShelfItemFocused(item: ContentItem) = focus.onShelfFocused(item)
+
+    fun onSettingsFocused() = focus.onSettingsFocused()
+
+    override fun onCleared() {
+        tvContent.close()
+        getApplication<Application>().unregisterReceiver(packageReceiver)
+    }
+
+    companion object {
+        const val TAG = "TvHome"
+    }
+}
+
+/** Fila del diálogo "Apps". */
+data class AppToggle(val app: AppEntry, val visible: Boolean)

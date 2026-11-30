@@ -1,0 +1,80 @@
+# HeynerTV
+
+Launcher propio para **Chromecast con Google TV** (Android 14, 2 GB de RAM).
+Paquete: `dev.heyner.tvhome` (nombre de trabajo: TvHome). Versión **1.0.0**.
+
+Qué hace:
+- Dock inferior translúcido con tus apps (ordenables: mantener OK sobre una app → ‹ › para moverla).
+- Arriba, el contenido de la app enfocada: "Seguir viendo" y recomendaciones que cada app publica en TvProvider. OK sobre un póster lo abre en su app.
+- Fondo con el color de la app enfocada.
+- Reloj y engranaje: OK abre Ajustes del sistema; mantener OK abre "Apps" (mostrar/ocultar apps).
+- El botón Home del control abre HeynerTV (servicio de accesibilidad propio, como Projectivy). Mantener Home abre Ajustes.
+
+Kotlin + Jetpack Compose for TV. Sin Android Studio: todo por línea de comandos.
+
+## Compilar
+
+Requisitos: JDK 17+ (`JAVA_HOME`), Android SDK con `platforms;android-37.2`. Gradle lo baja el wrapper.
+
+```bash
+./gradlew test assembleRelease
+```
+APK: `app/build/outputs/apk/release/app-release.apk` (~1,3 MB, R8). Copiarla a `dist/tvhome-1.0.0.apk` para instalar.
+
+**Firma:** la release se firma con el keystore propio de `~/.android/tvhome-release.jks`, cuyos datos lee Gradle de `~/.android/tvhome-release.properties` (ambos fuera del repositorio; se crean una vez con `scripts\new-keystore.ps1`). Si ese archivo no existe, Gradle avisa y firma con la clave debug. **Guarda una copia de los dos archivos:** sin ellos, actualizar obliga a desinstalar.
+
+Para desarrollar: `./gradlew assembleDebug` (más lenta en el dispositivo; la fluidez se mide con la release).
+
+## Instalar
+
+1. En el Chromecast: Ajustes → Sistema → Opciones de desarrollador → Depuración inalámbrica activada.
+2. En PowerShell, en esta carpeta:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+   ```
+   Conecta por ADB (descubre IP y puerto solo; si tienes varios dispositivos, define `$env:TVHOME_IP` o pasa `-Ip`), instala `dist/tvhome-1.0.0.apk`, da el permiso `READ_TV_LISTINGS` y pregunta si el botón Home debe abrir HeynerTV.
+
+Si la HeynerTV instalada tiene otra firma, el script lo dice y pregunta antes de desinstalarla (se pierden orden y ocultas).
+
+## Alternar con Projectivy
+
+Solo un launcher puede tener el botón Home a la vez:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\use-tvhome.ps1
+```
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\use-projectivy.ps1
+```
+
+**Ojo:** "Forzar detención" de HeynerTV (o `adb shell am force-stop` / `am start -S`) hace que Android apague su servicio y Home vuelve al launcher de Google. Arreglo: `scripts\use-tvhome.ps1`. Reinstalar con `adb install -r` sí conserva el servicio.
+
+## Volver al estado original
+
+1. Devolver Home a Projectivy:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\use-projectivy.ps1
+   ```
+2. Desinstalar HeynerTV:
+   ```powershell
+   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" uninstall dev.heyner.tvhome
+   ```
+
+Con eso el Chromecast queda como antes: el launcher de Google (`launcherx`) nunca se desactivó.
+
+## Limitaciones conocidas
+
+- **Netflix** solo publica "Continuar viendo" (sin recomendaciones).
+- **RCN** no publica nada: muestra "Esta app no publica contenido".
+- El contenido es solo el que cada app publica en TvProvider (sin APIs propias de Twitch/Emby).
+- Primer arranque justo tras instalar/actualizar: ~3 s. Luego abre en 0,1–1 s.
+- Sin red, los pósters muestran solo su título.
+- El HOME enviado por ADB lo atiende el respaldo (ventana), con un parpadeo del launcher de Google; con el control físico no se ve.
+
+## Estructura
+
+- `app/` — código de la app (`dev.heyner.tvhome`).
+- `scripts/` — `install.ps1`, `connect.ps1`, `use-tvhome.ps1`, `use-projectivy.ps1`, `new-keystore.ps1`, `p9-measure.sh` (medir rendimiento).
+
+## Licencia
+
+[MIT](LICENSE).

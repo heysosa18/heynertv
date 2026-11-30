@@ -1,0 +1,115 @@
+package dev.heyner.tvhome.ui.home
+
+import android.content.Context
+import android.text.format.DateFormat
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.runtime.LaunchedEffect
+import androidx.tv.material3.Icon
+import androidx.tv.material3.IconButton
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import dev.heyner.tvhome.R
+import dev.heyner.tvhome.openSystemSettings
+import java.util.Calendar
+import kotlinx.coroutines.delay
+
+/**
+ * Barra superior: reloj + engranaje.
+ * [settingsFocusRequester] permite llegar al engranaje con DPAD_UP.
+ * [downTarget] es a dónde va el foco con DPAD_DOWN (la última app enfocada).
+ * Pulsación corta del engranaje: Ajustes del sistema. Larga: [onSettingsLongClick] (diálogo "Apps").
+ */
+@Composable
+fun TopBar(
+    settingsFocusRequester: FocusRequester,
+    downTarget: () -> FocusRequester,
+    homeAssigned: Boolean,
+    hint: String? = null,
+    onSettingsLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (hint != null) {
+            // Ayuda del modo mover.
+            Text(
+                text = hint,
+                color = Color.White.copy(alpha = 0.85f),
+                fontSize = 15.sp,
+                modifier = Modifier.weight(1f),
+            )
+        } else if (!homeAssigned) {
+            // Aviso discreto: el botón Home no abre TvHome (servicio de accesibilidad apagado).
+            Text(
+                text = "Home no está asignado a HeynerTV",
+                color = Color.White.copy(alpha = 0.55f),
+                fontSize = 13.sp,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Clock()
+        IconButton(
+            onClick = { openSystemSettings(context) },
+            onLongClick = onSettingsLongClick,
+            modifier = Modifier
+                .focusRequester(settingsFocusRequester)
+                .focusProperties { down = downTarget() },
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_settings),
+                contentDescription = "Ajustes",
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    }
+}
+
+/** Reloj que se actualiza en cada cambio de minuto, solo mientras la Activity es visible. */
+@Composable
+private fun Clock() {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var text by remember { mutableStateOf(currentClockText(context)) }
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                text = currentClockText(context)
+                delay(millisToNextMinute(System.currentTimeMillis()))
+            }
+        }
+    }
+    Text(text = text, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
+}
+
+private fun currentClockText(context: Context): String {
+    val now = Calendar.getInstance()
+    return formatClock(
+        now.get(Calendar.HOUR_OF_DAY),
+        now.get(Calendar.MINUTE),
+        DateFormat.is24HourFormat(context),
+    )
+}

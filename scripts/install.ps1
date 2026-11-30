@@ -1,0 +1,74 @@
+﻿# Instala TvHome en el Chromecast desde dist/ (P10).
+#   1. Conecta (connect.ps1)
+#   2. Instala la APK (install -r: conserva datos si la firma coincide)
+#   3. Da el permiso READ_TV_LISTINGS
+#   4. Pregunta si el botón Home debe abrir TvHome (use-tvhome.ps1)
+# Uso:  powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+# Sin preguntas: -ActivateHome (o -SkipHome) y -ReplaceSigned (desinstala si la firma cambió).
+# Deshacer todo: README.md → "Volver al estado original".
+param(
+    [string]$Apk = '',
+    [switch]$ActivateHome,
+    [switch]$SkipHome,
+    [switch]$ReplaceSigned
+)
+
+. "$PSScriptRoot\common.ps1"
+
+$Package    = 'dev.heyner.tvhome'
+$Permission = 'android.permission.READ_TV_LISTINGS'
+
+if (-not $Apk) { $Apk = Join-Path $ProjectRoot 'dist\tvhome-1.0.0.apk' }
+if (-not (Test-Path $Apk)) { throw "No existe $Apk. Compila con: ./gradlew test assembleRelease y copia la APK a dist/." }
+
+# adb escribe los fallos en stderr; con ErrorActionPreference=Stop, PowerShell 5.1 los convierte
+# en excepción. Aquí se capturan como texto para poder leer el motivo.
+function Invoke-AdbText([string[]]$AdbArgs) {
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { return (& $Adb -s $serial @AdbArgs 2>&1 | ForEach-Object { "$_" } |
+                  Where-Object { $_ -ne 'System.Management.Automation.RemoteException' } | Out-String) }
+    finally { $ErrorActionPreference = $prev }
+}
+
+function Ask-YesNo([string]$question) {
+    $a = Read-Host "$question (s/n)"
+    return $a -match '^(s|si|sí|y|yes)$'
+}
+
+$serial = & "$PSScriptRoot\connect.ps1" | Select-Object -Last 1
+
+Write-Host "Instalando $Apk ..."
+$out = Invoke-AdbText @('install', '-r', $Apk)
+Write-Host $out.Trim()
+
+if ($out -match 'INSTALL_FAILED_UPDATE_INCOMPATIBLE') {
+    Write-Host ''
+    Write-Host 'La HeynerTV instalada tiene otra firma. Hay que desinstalarla primero.'
+    Write-Host 'Se pierden el orden y las apps ocultas; el permiso y Home se vuelven a dar abajo.'
+    if (-not $ReplaceSigned -and -not (Ask-YesNo '¿Desinstalar la HeynerTV actual y seguir?')) {
+        throw 'Cancelado. No se cambió nada.'
+    }
+    # Home a Projectivy antes de desinstalar: así el botón Home nunca queda sin launcher propio.
+    & "$PSScriptRoot\use-projectivy.ps1" | Out-Null
+    Write-Host (Invoke-AdbText @('uninstall', $Package)).Trim()
+    $out = Invoke-AdbText @('install', $Apk)
+    Write-Host $out.Trim()
+}
+if ($out -notmatch 'Success') { throw 'La instalación falló (ver arriba).' }
+
+Invoke-AdbShell $serial "pm grant $Package $Permission" | Out-Null
+Write-Host "Permiso $Permission concedido."
+
+$activate = $ActivateHome
+if (-not $ActivateHome -and -not $SkipHome) {
+    $activate = Ask-YesNo '¿Quieres que el botón Home abra HeynerTV? (se deshace con use-projectivy.ps1)'
+}
+if ($activate) {
+    & "$PSScriptRoot\use-tvhome.ps1"
+} else {
+    Write-Host 'Home no se tocó. Para activarlo luego: scripts\use-tvhome.ps1'
+}
+
+Invoke-AdbShell $serial "am start -n $Package/.MainActivity" | Out-Null
+Write-Host 'Listo: HeynerTV instalada y abierta.'

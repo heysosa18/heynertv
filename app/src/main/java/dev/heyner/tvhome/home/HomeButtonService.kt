@@ -1,0 +1,97 @@
+package dev.heyner.tvhome.home
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
+import android.view.KeyEvent
+import android.view.accessibility.AccessibilityEvent
+import dev.heyner.tvhome.MainActivity
+import dev.heyner.tvhome.openSystemSettings
+
+/**
+ * Toma el botón Home (decisión de P6: A con B de respaldo).
+ *  - A (tecla, principal): filtra KEYCODE_HOME. Pulsación corta → abre TvHome al soltar
+ *    (instantáneo, launcherx ni se inicia). Mantener 0,5 s → abre los Ajustes del sistema, como
+ *    el engranaje. Cualquier otra tecla pasa sin tocar (`onKeyEvent` devuelve false).
+ *  - B (ventana, respaldo): si aun así aparece la pantalla de inicio de launcherx (p. ej. con
+ *    el HOME inyectado por ADB, que no pasa por el filtro de teclas), abre TvHome encima.
+ */
+class HomeButtonService : AccessibilityService() {
+
+    private var lastWindowLaunch = 0L
+    private val foreground = ForegroundTracker(self = "dev.heyner.tvhome")
+
+    private val longPress = HomeLongPress()
+    private val handler = Handler(Looper.getMainLooper())
+    private val longPressTimeout = Runnable { act(longPress.onTimeout()) }
+
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode != KeyEvent.KEYCODE_HOME) return false
+        // Se consumen DOWN y UP para que el sistema no abra launcherx.
+        when (event.action) {
+            KeyEvent.ACTION_DOWN -> act(longPress.onDown(event.repeatCount))
+            KeyEvent.ACTION_UP -> {
+                handler.removeCallbacks(longPressTimeout)
+                act(longPress.onUp())
+            }
+        }
+        return true
+    }
+
+    private fun act(action: HomeLongPress.Action) {
+        when (action) {
+            HomeLongPress.Action.StartTimer ->
+                handler.postDelayed(longPressTimeout, HomeLongPress.LONG_PRESS_MS)
+            HomeLongPress.Action.OpenHome -> launchHome("A")
+            HomeLongPress.Action.OpenSettings -> {
+                Log.i(TAG, "A: HOME largo → Ajustes")
+                openSystemSettings(this)
+            }
+            HomeLongPress.Action.None -> Unit
+        }
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        foreground.onWindow(event.packageName?.toString(), paneChange = event.contentChangeTypes != 0)
+        if (event.packageName?.toString() != LAUNCHERX) return
+        // Solo la pantalla de inicio de launcherx. Otras pantallas suyas (p. ej. la respuesta de
+        // Gemini, `gemini.chat.ChatActivity`) no se tapan.
+        if (event.className?.toString() != LAUNCHERX_HOME) return
+        // launcherx emite 2 eventos por cada HOME (~60 ms entre sí): uno basta.
+        val now = SystemClock.uptimeMillis()
+        if (now - lastWindowLaunch < WINDOW_DEBOUNCE_MS) return
+        lastWindowLaunch = now
+        launchHome("B")
+    }
+
+    override fun onInterrupt() = Unit
+
+    override fun onDestroy() {
+        handler.removeCallbacks(longPressTimeout)
+        super.onDestroy()
+    }
+
+    private fun launchHome(from: String) {
+        val inTvHome = foreground.inSelf()
+        Log.i(TAG, "$from: HOME → TvHome (desde TvHome=$inTvHome)")
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .setAction(ACTION_HOME)
+                .putExtra(EXTRA_FROM_TVHOME, inTvHome)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+        )
+    }
+
+    companion object {
+        const val TAG = "TvHomeHome"
+        const val ACTION_HOME = "dev.heyner.tvhome.HOME"
+        const val EXTRA_FROM_TVHOME = "from_tvhome"
+        private const val LAUNCHERX = "com.google.android.apps.tv.launcherx"
+        private const val LAUNCHERX_HOME = "com.google.android.apps.tv.launcherx.home.HomeActivity"
+        private const val WINDOW_DEBOUNCE_MS = 250L
+    }
+}

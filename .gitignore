@@ -1,0 +1,28 @@
+# Build
+build/
+.gradle/
+.kotlin/
+dist/
+*.apk
+*.aab
+
+# Local / IDE
+local.properties
+.idea/
+*.iml
+.vscode/
+
+# Firma y secretos (nunca al repo)
+*.jks
+*.keystore
+*.p12
+*-release.properties
+keystore.properties
+signing.properties
+.env
+.env.*
+
+# Otros
+*.exe
+backups/
+*.log
