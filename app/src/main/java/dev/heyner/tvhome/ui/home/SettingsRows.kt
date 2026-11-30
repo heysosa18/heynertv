@@ -13,6 +13,7 @@ import dev.heyner.tvhome.data.PosterHeight
 
 enum class SettingRow(val label: String) {
     DOCK_SIZE("Tamaño del dock"),
+    SHOW_APP_NAME("Nombre de la app"),
     POSTER_HEIGHT("Altura de pósters"),
     FOCUS_SCALE("Zoom al enfocar"),
     FONT("Tipo de letra"),
@@ -27,6 +28,7 @@ enum class SettingRow(val label: String) {
 /** Valor siguiente ([delta] = +1) o anterior (-1) de [row], dando la vuelta en los extremos. */
 fun cycle(s: HomeSettings, row: SettingRow, delta: Int): HomeSettings = when (row) {
     SettingRow.DOCK_SIZE -> s.copy(dockSize = s.dockSize.step(delta))
+    SettingRow.SHOW_APP_NAME -> s.copy(showAppName = !s.showAppName)
     SettingRow.POSTER_HEIGHT -> s.copy(posterHeight = s.posterHeight.step(delta))
     SettingRow.FOCUS_SCALE -> s.copy(focusScale = s.focusScale.step(delta))
     SettingRow.FONT -> s.copy(font = s.font.step(delta))
@@ -56,6 +58,7 @@ fun valueLabel(s: HomeSettings, row: SettingRow): String = when (row) {
         FocusScale.NORMAL -> "Normal"
         FocusScale.STRONG -> "Fuerte"
     }
+    SettingRow.SHOW_APP_NAME -> yesNo(s.showAppName)
     SettingRow.FONT -> s.font.label
     SettingRow.CLOCK -> when (s.clockMode) {
         ClockMode.SYSTEM -> "Del sistema"

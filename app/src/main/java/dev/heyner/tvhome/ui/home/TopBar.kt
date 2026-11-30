@@ -19,6 +19,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -35,7 +36,7 @@ import java.util.Calendar
 import kotlinx.coroutines.delay
 
 /**
- * Barra superior: reloj + engranaje.
+ * Barra superior: texto a la izquierda ([leftText], ver [topBarLeftText]), reloj y engranaje.
  * [settingsFocusRequester] permite llegar al engranaje con DPAD_UP.
  * [downTarget] es a dónde va el foco con DPAD_DOWN (la última app enfocada).
  * Pulsación corta del engranaje: Ajustes del sistema. Larga: [onSettingsLongClick] (menú del engranaje).
@@ -44,8 +45,8 @@ import kotlinx.coroutines.delay
 fun TopBar(
     settingsFocusRequester: FocusRequester,
     downTarget: () -> FocusRequester,
-    homeAssigned: Boolean,
-    hint: String? = null,
+    leftText: String?,
+    leftStyle: TopBarTextStyle,
     onSettingsLongClick: () -> Unit,
     modifier: Modifier = Modifier,
     clockMode: ClockMode = ClockMode.SYSTEM,
@@ -56,20 +57,18 @@ fun TopBar(
         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (hint != null) {
-            // Ayuda del modo mover.
+        if (leftText != null) {
             Text(
-                text = hint,
-                color = Color.White.copy(alpha = 0.85f),
-                fontSize = 15.sp,
-                modifier = Modifier.weight(1f),
-            )
-        } else if (!homeAssigned) {
-            // Aviso discreto: el botón Home no abre TvHome (servicio de accesibilidad apagado).
-            Text(
-                text = "Home no está asignado a HeynerTV",
-                color = Color.White.copy(alpha = 0.55f),
-                fontSize = 13.sp,
+                text = leftText,
+                // El aviso de Home sin asignar es discreto; la ayuda y el nombre se leen mejor.
+                color = Color.White.copy(alpha = if (leftStyle == TopBarTextStyle.WARNING) 0.55f else 0.85f),
+                fontSize = when (leftStyle) {
+                    TopBarTextStyle.HINT -> 15.sp
+                    TopBarTextStyle.WARNING -> 13.sp
+                    TopBarTextStyle.APP_NAME -> 16.sp
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
         }

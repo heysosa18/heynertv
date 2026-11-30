@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import dev.heyner.tvhome.data.HomeSettings
 import dev.heyner.tvhome.data.model.AppEntry
 import dev.heyner.tvhome.openSystemSettings
 import dev.heyner.tvhome.data.model.ContentItem
@@ -279,13 +280,15 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 .onFocusChanged { onScreenFocus(it.hasFocus) }
                 .padding(vertical = Overscan.Vertical),
         ) {
-            TopBar(
+            HomeTopBar(
+                viewModel = viewModel,
+                apps = apps,
                 settingsFocusRequester = settingsFocus,
                 downTarget = downFromSettings,
                 homeAssigned = homeAssigned,
                 hint = if (movingPkg != null) "‹ ›  para mover    ·    OK  para dejarla aquí" else null,
                 onSettingsLongClick = { showGearMenu = true },
-                clockMode = settings.clockMode,
+                settings = settings,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Overscan.Horizontal)
@@ -353,6 +356,35 @@ private suspend fun LazyListState.ensureVisible(index: Int) {
         item.offset < 0 -> animateScrollBy(item.offset.toFloat())
         item.offset + item.size > end -> animateScrollBy((item.offset + item.size - end).toFloat())
     }
+}
+
+/**
+ * Barra superior con el nombre de la app enfocada. Lee el foco aquí para que moverse por el dock
+ * no recomponga la pantalla.
+ */
+@Composable
+private fun HomeTopBar(
+    viewModel: HomeViewModel,
+    apps: List<AppEntry>,
+    settings: HomeSettings,
+    settingsFocusRequester: FocusRequester,
+    downTarget: () -> FocusRequester,
+    homeAssigned: Boolean,
+    hint: String?,
+    onSettingsLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val focused by viewModel.focusedPackage.collectAsState()
+    val appLabel = apps.firstOrNull { it.packageName == focused }?.label
+    TopBar(
+        settingsFocusRequester = settingsFocusRequester,
+        downTarget = downTarget,
+        leftText = topBarLeftText(hint, homeAssigned, appLabel, settings.showAppName),
+        leftStyle = topBarLeftStyle(hint, homeAssigned),
+        onSettingsLongClick = onSettingsLongClick,
+        clockMode = settings.clockMode,
+        modifier = modifier,
+    )
 }
 
 /** Fondo de la app enfocada. Lee el estado aquí para que un cambio de fondo no recomponga la pantalla. */

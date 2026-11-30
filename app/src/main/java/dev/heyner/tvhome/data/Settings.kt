@@ -3,7 +3,8 @@ package dev.heyner.tvhome.data
 /**
  * Ajustes de HeynerTV (Fase A). Modelo puro: se prueba en JVM.
  *
- * Los valores por defecto reproducen exactamente la 1.0.0, salvo la fuente (Lexend desde 1.2.0).
+ * Los valores por defecto reproducen la 1.0.0, salvo lo añadido en 1.2.0: la fuente Lexend y el
+ * nombre de la app enfocada en la barra superior.
  * Cada opción tiene una [Keyed.key] estable: es lo que se guarda en disco,
  * así renombrar un enum no invalida lo guardado.
  */
@@ -68,6 +69,7 @@ data class HomeSettings(
     val showRecommendations: Boolean = true,
     val homeLongPress: HomeLongPressAction = HomeLongPressAction.SYSTEM_SETTINGS,
     val font: AppFont = AppFont.LEXEND,
+    val showAppName: Boolean = true,
 ) {
     fun toMap(): Map<String, String> = mapOf(
         K_DOCK to dockSize.key,
@@ -80,6 +82,7 @@ data class HomeSettings(
         K_RECOMMEND to showRecommendations.toString(),
         K_LONG_PRESS to homeLongPress.key,
         K_FONT to font.key,
+        K_APP_NAME to showAppName.toString(),
     )
 
     companion object {
@@ -93,6 +96,7 @@ data class HomeSettings(
         private const val K_RECOMMEND = "show_recommendations"
         private const val K_LONG_PRESS = "home_long_press"
         private const val K_FONT = "font"
+        private const val K_APP_NAME = "show_app_name"
 
         /** Lectura tolerante: clave ausente, valor desconocido o corrupto → valor por defecto de ese campo. */
         fun fromMap(raw: Map<String, String>): HomeSettings {
@@ -108,6 +112,7 @@ data class HomeSettings(
                 showRecommendations = raw[K_RECOMMEND].toBool(d.showRecommendations),
                 homeLongPress = raw[K_LONG_PRESS].toEnum(d.homeLongPress),
                 font = raw[K_FONT].toEnum(d.font),
+                showAppName = raw[K_APP_NAME].toBool(d.showAppName),
             )
         }
 

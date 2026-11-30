@@ -17,7 +17,7 @@ class SettingsRowsTest {
     fun ordenDeLasFilasComoEnElPlan() {
         assertEquals(
             listOf(
-                "Tamaño del dock", "Altura de pósters", "Zoom al enfocar", "Tipo de letra", "Reloj", "Fondo",
+                "Tamaño del dock", "Nombre de la app", "Altura de pósters", "Zoom al enfocar", "Tipo de letra", "Reloj", "Fondo",
                 "Intensidad del fondo", "Seguir viendo", "Recomendaciones", "Mantener HOME",
             ),
             SettingRow.entries.map { it.label },
@@ -88,6 +88,14 @@ class SettingsRowsTest {
     @Test
     fun fuenteDaLaVuelta() {
         assertEquals(AppFont.ATKINSON, cycle(d.copy(font = AppFont.SYSTEM), SettingRow.FONT, -1).font)
+    }
+
+    @Test
+    fun nombreDeLaAppAlterna() {
+        val off = cycle(d, SettingRow.SHOW_APP_NAME, +1)
+        assertFalse(off.showAppName)
+        assertEquals("No", valueLabel(off, SettingRow.SHOW_APP_NAME))
+        assertTrue(cycle(off, SettingRow.SHOW_APP_NAME, -1).showAppName)
     }
 
     @Test

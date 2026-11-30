@@ -62,6 +62,7 @@ class SettingsTest {
             showRecommendations = false,
             homeLongPress = HomeLongPressAction.NOTHING,
             font = AppFont.FIGTREE,
+            showAppName = false,
         )
         assertEquals(s, HomeSettings.fromMap(s.toMap()))
     }
@@ -81,6 +82,7 @@ class SettingsTest {
                 "show_recommendations" to "true",
                 "home_long_press" to "system_settings",
                 "font" to "lexend",
+                "show_app_name" to "true",
             ),
             HomeSettings().toMap(),
         )
@@ -102,6 +104,12 @@ class SettingsTest {
     @Test
     fun fuenteDesconocidaVuelveAlDefecto() {
         assertEquals(HomeSettings().font, HomeSettings.fromMap(mapOf("font" to "comic")).font)
+    }
+
+    @Test
+    fun nombreDeLaAppSePuedeApagar() {
+        assertTrue(HomeSettings().showAppName)
+        assertEquals(false, HomeSettings.fromMap(mapOf("show_app_name" to "false")).showAppName)
     }
 
     @Test
