@@ -321,8 +321,8 @@ private fun FocusedBackdrop(viewModel: HomeViewModel) {
 }
 
 /**
- * Abre un póster. Si el `intent_uri` no sirve, no resuelve o falla al lanzarse, abre la app
- * normalmente como respaldo.
+ * Abre un póster, solo dentro de la app que lo publicó. Si el `intent_uri` no sirve, apunta a
+ * otro paquete, no resuelve o falla al lanzarse, abre la app normalmente como respaldo.
  */
 private fun launchContent(context: Context, item: ContentItem, apps: List<AppEntry>) {
     val fallback = {
@@ -341,33 +341,31 @@ private fun launchContent(context: Context, item: ContentItem, apps: List<AppEnt
         }
         is LaunchTarget.OpenContent -> {
             val intent = try {
-                Intent.parseUri(target.uri, Intent.URI_INTENT_SCHEME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                Intent.parseUri(target.uri, Intent.URI_INTENT_SCHEME)
             } catch (e: Exception) {
                 Log.w(HomeViewModel.TAG, "parseUri falló (${item.packageName}): $e; abro la app")
                 fallback()
                 return
             }
-            val pm = context.packageManager
-            // Enlaces sin componente ni paquete (https://…, twitch://…): primero en la app que
-            // los publicó, para que no los tome otra app o un navegador.
-            val pinned = if (intent.component == null && intent.`package` == null) {
-                Intent(intent).setPackage(item.packageName)
-            } else {
-                intent
+            if (!contentTargetAllowed(intent.component?.packageName, intent.`package`, item.packageName)) {
+                Log.w(HomeViewModel.TAG, "El contenido de ${item.packageName} apunta a otro paquete; abro la app")
+                fallback()
+                return
             }
-            val chosen = when {
-                pinned.resolveActivity(pm) != null -> pinned
-                intent.resolveActivity(pm) != null -> intent
-                else -> null
-            }
-            if (chosen == null) {
+            // El URI lo escribe otra app: sin selector (esquivaría el paquete) y sin sus flags
+            // (p. ej. FLAG_GRANT_*).
+            intent.selector = null
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            // Enlaces sin componente (https://…, twitch://…): solo en la app que los publicó.
+            if (intent.component == null) intent.setPackage(item.packageName)
+            if (intent.resolveActivity(context.packageManager) == null) {
                 Log.w(HomeViewModel.TAG, "Nada resuelve el contenido de ${item.packageName}; abro la app")
                 fallback()
                 return
             }
             try {
-                context.startActivity(chosen)
-                Log.i(HomeViewModel.TAG, "Contenido abierto: ${item.packageName} → ${chosen.component ?: chosen.`package`}")
+                context.startActivity(intent)
+                Log.i(HomeViewModel.TAG, "Contenido abierto: ${item.packageName} → ${intent.component ?: intent.`package`}")
             } catch (e: Exception) {
                 Log.w(HomeViewModel.TAG, "No se pudo abrir el contenido de ${item.packageName}: $e; abro la app")
                 fallback()
