@@ -1,5 +1,6 @@
 package dev.heyner.tvhome.ui.home
 
+import dev.heyner.tvhome.data.AppFont
 import dev.heyner.tvhome.data.BackdropMode
 import dev.heyner.tvhome.data.ClockMode
 import dev.heyner.tvhome.data.DockSize
@@ -16,7 +17,7 @@ class SettingsRowsTest {
     fun ordenDeLasFilasComoEnElPlan() {
         assertEquals(
             listOf(
-                "Tamaño del dock", "Altura de pósters", "Zoom al enfocar", "Reloj", "Fondo",
+                "Tamaño del dock", "Altura de pósters", "Zoom al enfocar", "Tipo de letra", "Reloj", "Fondo",
                 "Intensidad del fondo", "Seguir viendo", "Recomendaciones", "Mantener HOME",
             ),
             SettingRow.entries.map { it.label },
@@ -58,7 +59,7 @@ class SettingsRowsTest {
         for (row in SettingRow.entries) {
             val labels = mutableListOf<String>()
             var s = d
-            repeat(6) { labels += valueLabel(s, row); s = cycle(s, row, +1) }
+            repeat(7) { labels += valueLabel(s, row); s = cycle(s, row, +1) }
             val distinct = labels.distinct()
             assertTrue(distinct.all { it.isNotBlank() })
             // Tras recorrer todas las opciones se vuelve al inicio, sin repetir textos por el camino.
@@ -82,5 +83,15 @@ class SettingsRowsTest {
         assertTrue(isEnabled(d, SettingRow.BACKDROP_INTENSITY))
         assertFalse(isEnabled(d.copy(backdropMode = BackdropMode.BLACK), SettingRow.BACKDROP_INTENSITY))
         assertTrue(SettingRow.entries.filter { it != SettingRow.BACKDROP_INTENSITY }.all { isEnabled(d.copy(backdropMode = BackdropMode.BLACK), it) })
+    }
+
+    @Test
+    fun fuenteDaLaVuelta() {
+        assertEquals(AppFont.ATKINSON, cycle(d.copy(font = AppFont.SYSTEM), SettingRow.FONT, -1).font)
+    }
+
+    @Test
+    fun etiquetaDeFuente() {
+        assertEquals("Nunito", valueLabel(d.copy(font = AppFont.NUNITO), SettingRow.FONT))
     }
 }

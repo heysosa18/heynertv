@@ -3,7 +3,7 @@ package dev.heyner.tvhome.data
 /**
  * Ajustes de HeynerTV (Fase A). Modelo puro: se prueba en JVM.
  *
- * Los valores por defecto reproducen exactamente la 1.0.0.
+ * Los valores por defecto reproducen exactamente la 1.0.0, salvo la fuente (Lexend desde 1.2.0).
  * Cada opción tiene una [Keyed.key] estable: es lo que se guarda en disco,
  * así renombrar un enum no invalida lo guardado.
  */
@@ -47,6 +47,16 @@ enum class HomeLongPressAction(override val key: String) : Keyed {
     SYSTEM_SETTINGS("system_settings"), APP_SETTINGS("app_settings"), NOTHING("nothing"),
 }
 
+/** Tipo de letra de toda la app. [SYSTEM] es la fuente de 1.1.0; el defecto es [LEXEND]. */
+enum class AppFont(override val key: String, val label: String) : Keyed {
+    SYSTEM("system", "Sistema"),
+    LEXEND("lexend", "Lexend"),
+    OUTFIT("outfit", "Outfit"),
+    NUNITO("nunito", "Nunito"),
+    FIGTREE("figtree", "Figtree"),
+    ATKINSON("atkinson", "Atkinson"),
+}
+
 data class HomeSettings(
     val dockSize: DockSize = DockSize.NORMAL,
     val posterHeight: PosterHeight = PosterHeight.NORMAL,
@@ -57,6 +67,7 @@ data class HomeSettings(
     val showContinueWatching: Boolean = true,
     val showRecommendations: Boolean = true,
     val homeLongPress: HomeLongPressAction = HomeLongPressAction.SYSTEM_SETTINGS,
+    val font: AppFont = AppFont.LEXEND,
 ) {
     fun toMap(): Map<String, String> = mapOf(
         K_DOCK to dockSize.key,
@@ -68,6 +79,7 @@ data class HomeSettings(
         K_CONTINUE to showContinueWatching.toString(),
         K_RECOMMEND to showRecommendations.toString(),
         K_LONG_PRESS to homeLongPress.key,
+        K_FONT to font.key,
     )
 
     companion object {
@@ -80,6 +92,7 @@ data class HomeSettings(
         private const val K_CONTINUE = "show_continue_watching"
         private const val K_RECOMMEND = "show_recommendations"
         private const val K_LONG_PRESS = "home_long_press"
+        private const val K_FONT = "font"
 
         /** Lectura tolerante: clave ausente, valor desconocido o corrupto → valor por defecto de ese campo. */
         fun fromMap(raw: Map<String, String>): HomeSettings {
@@ -94,6 +107,7 @@ data class HomeSettings(
                 showContinueWatching = raw[K_CONTINUE].toBool(d.showContinueWatching),
                 showRecommendations = raw[K_RECOMMEND].toBool(d.showRecommendations),
                 homeLongPress = raw[K_LONG_PRESS].toEnum(d.homeLongPress),
+                font = raw[K_FONT].toEnum(d.font),
             )
         }
 

@@ -15,6 +15,7 @@ enum class SettingRow(val label: String) {
     DOCK_SIZE("Tamaño del dock"),
     POSTER_HEIGHT("Altura de pósters"),
     FOCUS_SCALE("Zoom al enfocar"),
+    FONT("Tipo de letra"),
     CLOCK("Reloj"),
     BACKDROP("Fondo"),
     BACKDROP_INTENSITY("Intensidad del fondo"),
@@ -28,6 +29,7 @@ fun cycle(s: HomeSettings, row: SettingRow, delta: Int): HomeSettings = when (ro
     SettingRow.DOCK_SIZE -> s.copy(dockSize = s.dockSize.step(delta))
     SettingRow.POSTER_HEIGHT -> s.copy(posterHeight = s.posterHeight.step(delta))
     SettingRow.FOCUS_SCALE -> s.copy(focusScale = s.focusScale.step(delta))
+    SettingRow.FONT -> s.copy(font = s.font.step(delta))
     SettingRow.CLOCK -> s.copy(clockMode = s.clockMode.step(delta))
     SettingRow.BACKDROP -> s.copy(backdropMode = s.backdropMode.step(delta))
     SettingRow.BACKDROP_INTENSITY -> s.copy(backdropIntensity = s.backdropIntensity.step(delta))
@@ -54,6 +56,7 @@ fun valueLabel(s: HomeSettings, row: SettingRow): String = when (row) {
         FocusScale.NORMAL -> "Normal"
         FocusScale.STRONG -> "Fuerte"
     }
+    SettingRow.FONT -> s.font.label
     SettingRow.CLOCK -> when (s.clockMode) {
         ClockMode.SYSTEM -> "Del sistema"
         ClockMode.H12 -> "12 h"

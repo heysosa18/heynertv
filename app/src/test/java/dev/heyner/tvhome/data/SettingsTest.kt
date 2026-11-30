@@ -61,6 +61,7 @@ class SettingsTest {
             showContinueWatching = false,
             showRecommendations = false,
             homeLongPress = HomeLongPressAction.NOTHING,
+            font = AppFont.FIGTREE,
         )
         assertEquals(s, HomeSettings.fromMap(s.toMap()))
     }
@@ -79,6 +80,7 @@ class SettingsTest {
                 "show_continue_watching" to "true",
                 "show_recommendations" to "true",
                 "home_long_press" to "system_settings",
+                "font" to "lexend",
             ),
             HomeSettings().toMap(),
         )
@@ -89,5 +91,21 @@ class SettingsTest {
         assertEquals(listOf(128, 160, 192), DockSize.entries.map { it.widthDp })
         assertEquals(listOf(140, 170, 200), PosterHeight.entries.map { it.dp })
         assertEquals(listOf(1.00f, 1.05f, 1.08f, 1.12f), FocusScale.entries.map { it.factor })
+    }
+
+    // Excepción a "nada cambia": la fuente por defecto de 1.2.0 es Lexend (decisión del usuario).
+    @Test
+    fun fuentePorDefecto() {
+        assertEquals(AppFont.LEXEND, HomeSettings().font)
+    }
+
+    @Test
+    fun fuenteDesconocidaVuelveAlDefecto() {
+        assertEquals(HomeSettings().font, HomeSettings.fromMap(mapOf("font" to "comic")).font)
+    }
+
+    @Test
+    fun clavesDeFuenteEstables() {
+        assertEquals(listOf("system", "lexend", "outfit", "nunito", "figtree", "atkinson"), AppFont.entries.map { it.key })
     }
 }

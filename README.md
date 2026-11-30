@@ -79,3 +79,15 @@ Con eso el Chromecast queda como antes: el launcher de Google (`launcherx`) nunc
 ## Licencia
 
 [MIT](LICENSE).
+
+## Licencias de fuentes
+
+Las fuentes de `app/src/main/res/font/` vienen de [Google Fonts](https://github.com/google/fonts) y se distribuyen bajo la [SIL Open Font License 1.1](https://openfontlicense.org). El texto de cada licencia está en `third_party/fonts/`.
+
+| Fuente | Archivo | Licencia |
+|---|---|---|
+| Lexend | `lexend.ttf` | `OFL-Lexend.txt` |
+| Outfit | `outfit.ttf` | `OFL-Outfit.txt` |
+| Nunito | `nunito.ttf` | `OFL-Nunito.txt` |
+| Figtree | `figtree.ttf` | `OFL-Figtree.txt` |
+| Atkinson Hyperlegible Next | `atkinson_next.ttf` | `OFL-AtkinsonHyperlegibleNext.txt` |

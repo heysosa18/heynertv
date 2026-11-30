@@ -87,4 +87,11 @@ class SettingsStoreTest {
 
         assertEquals(HomeSettings(), SettingsStore(open()).settings.first())
     }
+
+    @Test
+    fun fuenteSobreviveAUnReinicio() = runBlocking {
+        SettingsStore(open()).update { it.copy(font = AppFont.OUTFIT) }
+
+        assertEquals(AppFont.OUTFIT, SettingsStore(open()).settings.first().font)
+    }
 }

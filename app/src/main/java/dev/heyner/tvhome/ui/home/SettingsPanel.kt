@@ -39,6 +39,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.tv.material3.DenseListItem
 import androidx.tv.material3.Text
 import dev.heyner.tvhome.data.HomeSettings
+import dev.heyner.tvhome.ui.theme.fontFamilyFor
 
 private val SideShape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp)
 private val SideColor = Color(0xF0202024)
@@ -85,7 +86,11 @@ fun SettingsPanel(
                         enabled = enabled,
                         onClick = { onChange(cycle(settings, row, +1)) },
                         headlineContent = { Text(row.label) },
-                        trailingContent = { Text("‹  ${valueLabel(settings, row)}  ›", fontSize = 14.sp) },
+                        trailingContent = {
+                            // La fila de fuente se muestra con su propia fuente: vista previa.
+                            val family = if (row == SettingRow.FONT) fontFamilyFor(settings.font) else null
+                            Text("‹  ${valueLabel(settings, row)}  ›", fontSize = 14.sp, fontFamily = family)
+                        },
                         modifier = Modifier
                             .then(if (row.ordinal == 0) Modifier.focusRequester(first) else Modifier)
                             .onPreviewKeyEvent { e ->
