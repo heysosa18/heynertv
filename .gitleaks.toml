@@ -1,0 +1,34 @@
+# Reglas de gitleaks: las de serie más datos personales que no deben llegar al repo público.
+title = "HeynerTV"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "ip-privada"
+description = "IP de la red local"
+regex = '''\b(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b'''
+keywords = ["10.", "192.168.", "172."]
+
+[[rules]]
+id = "ruta-usuario-windows"
+description = "Ruta con el usuario de Windows"
+regex = '''C:\\Users\\[A-Za-z]'''
+keywords = ["users"]
+
+[[rules]]
+id = "correo-personal"
+description = "Correo personal"
+regex = '''[A-Za-z0-9._%+-]+@gmail\.com'''
+keywords = ["@gmail.com"]
+
+[allowlist]
+description = "Archivos que nombran los patrones como texto, y la IP de ejemplo de la documentación"
+paths = [
+  '''(^|/)CLAUDE\.md$''',
+  '''(^|/)\.gitleaks\.toml$''',
+  '''(^|/)scripts/hooks/pre-commit$''',
+]
+regexes = [
+  '''192\.168\.1\.50''',
+]

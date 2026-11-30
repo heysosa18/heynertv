@@ -71,10 +71,21 @@ Con eso el Chromecast queda como antes: el launcher de Google (`launcherx`) nunc
 - Sin red, los pósters muestran solo su título.
 - El HOME enviado por ADB lo atiende el respaldo (ventana), con un parpadeo del launcher de Google; con el control físico no se ve.
 
+## Desarrollo
+
+Activa una vez el hook que rechaza commits con datos personales o secretos (IP de la red local, rutas `C:\Users\…`, correos `@gmail.com`, claves privadas y contraseñas escritas en el código):
+
+```bash
+git config core.hooksPath scripts/hooks
+```
+
+En GitHub, cada push y pull request a `main` pasa por CI (`.github/workflows/ci.yml`): `./gradlew test assembleRelease` (firmada con la clave debug) y [gitleaks](https://github.com/gitleaks/gitleaks) sobre todo el historial con las reglas de `.gitleaks.toml`. Dependabot propone cada semana actualizaciones de Gradle y de las acciones.
+
 ## Estructura
 
 - `app/` — código de la app (`dev.heyner.tvhome`).
-- `scripts/` — `install.ps1`, `connect.ps1`, `use-tvhome.ps1`, `use-projectivy.ps1`, `new-keystore.ps1`, `p9-measure.sh` (medir rendimiento).
+- `scripts/` — `install.ps1`, `connect.ps1`, `use-tvhome.ps1`, `use-projectivy.ps1`, `new-keystore.ps1`, `p9-measure.sh` (medir rendimiento), `hooks/pre-commit`.
+- `.github/` — CI y Dependabot.
 
 ## Licencia
 
