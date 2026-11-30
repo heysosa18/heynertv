@@ -16,6 +16,7 @@ import dev.heyner.tvhome.data.BackdropMode
 import dev.heyner.tvhome.data.AppsRepository
 import dev.heyner.tvhome.data.Prefs
 import dev.heyner.tvhome.data.HomeSettings
+import dev.heyner.tvhome.data.NetworkState
 import dev.heyner.tvhome.data.SettingsStore
 import dev.heyner.tvhome.data.hideApp
 import dev.heyner.tvhome.data.moveApp
@@ -50,6 +51,10 @@ import kotlinx.coroutines.launch
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = AppsRepository(app)
+    private val network = NetworkState(app)
+
+    /** ¿Hay conexión? true al arrancar, hasta que la red diga otra cosa. */
+    val online: StateFlow<Boolean> = network.online
     private val tvContent = TvContentRepository(app, viewModelScope)
 
     /** Caché del contenido de TvProvider por paquete. null = aún no cargado. */
@@ -267,6 +272,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         tvContent.close()
+        network.close()
         getApplication<Application>().unregisterReceiver(packageReceiver)
     }
 

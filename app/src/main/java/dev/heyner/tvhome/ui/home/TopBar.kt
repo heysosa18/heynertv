@@ -36,7 +36,8 @@ import java.util.Calendar
 import kotlinx.coroutines.delay
 
 /**
- * Barra superior: texto a la izquierda ([leftText], ver [topBarLeftText]), reloj y engranaje.
+ * Barra superior: texto a la izquierda ([leftText], ver [topBarLeftText]), aviso si no hay
+ * conexión ([online]), reloj y engranaje.
  * [settingsFocusRequester] permite llegar al engranaje con DPAD_UP.
  * [downTarget] es a dónde va el foco con DPAD_DOWN (la última app enfocada).
  * Pulsación corta del engranaje: Ajustes del sistema. Larga: [onSettingsLongClick] (menú del engranaje).
@@ -50,6 +51,7 @@ fun TopBar(
     onSettingsLongClick: () -> Unit,
     modifier: Modifier = Modifier,
     clockMode: ClockMode = ClockMode.SYSTEM,
+    online: Boolean = true,
 ) {
     val context = LocalContext.current
     Row(
@@ -72,6 +74,7 @@ fun TopBar(
                 modifier = Modifier.weight(1f),
             )
         }
+        if (!online) OfflineNotice()
         if (clockMode != ClockMode.HIDDEN) Clock(clockMode)
         IconButton(
             onClick = { openSystemSettings(context) },
@@ -86,6 +89,24 @@ fun TopBar(
                 modifier = Modifier.size(24.dp),
             )
         }
+    }
+}
+
+/** Aviso discreto de que no hay conexión, delante del reloj. */
+@Composable
+private fun OfflineNotice() {
+    val color = Color.White.copy(alpha = 0.55f)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_no_network),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(text = "Sin conexión", color = color, fontSize = 13.sp, maxLines = 1)
     }
 }
 

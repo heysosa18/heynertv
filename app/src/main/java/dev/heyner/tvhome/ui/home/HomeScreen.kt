@@ -53,6 +53,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
     val homeAssigned by viewModel.homeAssigned.collectAsState()
     val allApps by viewModel.allApps.collectAsState()
     val settings by viewModel.settings.collectAsState()
+    val online by viewModel.online.collectAsState()
     // Menú de una app (mantener OK sobre ella), modo mover (P8) y diálogo "Apps" (mantener OK en
     // el engranaje).
     var menuPkg by remember { mutableStateOf<String?>(null) }
@@ -289,6 +290,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 hint = if (movingPkg != null) "‹ ›  para mover    ·    OK  para dejarla aquí" else null,
                 onSettingsLongClick = { showGearMenu = true },
                 settings = settings,
+                online = online,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Overscan.Horizontal)
@@ -309,6 +311,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
                     onDisplayed = { displayedShelf[0] = it },
                     posterHeightDp = settings.posterHeight.dp,
                     focusedScale = settings.focusScale.factor,
+                    online = online,
                 )
             }
             Dock(cardHeight = settings.dockSize.heightDp.dp) {
@@ -372,6 +375,7 @@ private fun HomeTopBar(
     homeAssigned: Boolean,
     hint: String?,
     onSettingsLongClick: () -> Unit,
+    online: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val focused by viewModel.focusedPackage.collectAsState()
@@ -383,6 +387,7 @@ private fun HomeTopBar(
         leftStyle = topBarLeftStyle(hint, homeAssigned),
         onSettingsLongClick = onSettingsLongClick,
         clockMode = settings.clockMode,
+        online = online,
         modifier = modifier,
     )
 }

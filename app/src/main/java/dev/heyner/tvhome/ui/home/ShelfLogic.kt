@@ -74,6 +74,10 @@ sealed interface LaunchTarget {
     data object OpenApp : LaunchTarget
 }
 
+/** ¿Hay que pedir otra vez este póster? Solo si falló, tiene URL y ya hay conexión. */
+fun shouldRetryPoster(online: Boolean, failed: Boolean, posterUri: String?): Boolean =
+    online && failed && posterUri != null
+
 private val SchemeRegex = Regex("^[A-Za-z][A-Za-z0-9+.-]*:.+")
 
 /**

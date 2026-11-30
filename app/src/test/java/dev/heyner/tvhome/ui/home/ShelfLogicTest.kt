@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -114,6 +115,15 @@ class ShelfLogicTest {
         assertEquals(listOf("Seguir viendo", null, "Otros"), e.map { it.sectionTitle })
         assertEquals(listOf(true, false, false), e.map { it.isFirst })
         assertEquals(listOf(false, false, true), e.map { it.isLast })
+    }
+
+    // Reintento de pósters: solo los que fallaron, y solo con red.
+    @Test
+    fun soloSeReintentanLosPostersFallidosCuandoHayRed() {
+        assertTrue(shouldRetryPoster(online = true, failed = true, posterUri = "https://x/p.jpg"))
+        assertFalse(shouldRetryPoster(online = false, failed = true, posterUri = "https://x/p.jpg"))
+        assertFalse(shouldRetryPoster(online = true, failed = false, posterUri = "https://x/p.jpg"))
+        assertFalse(shouldRetryPoster(online = true, failed = true, posterUri = null))
     }
 
     private fun item(pkg: String, id: String) = ContentItem(id, pkg, "T$id", null, "intent:$id", 2f / 3f)

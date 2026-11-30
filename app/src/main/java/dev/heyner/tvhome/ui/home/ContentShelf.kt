@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -91,6 +92,8 @@ fun ContentShelf(
     /** Alto de los pósters y escala al enfocar (Ajustes). Por defecto, los de 1.0.0. */
     posterHeightDp: Int = POSTER_HEIGHT_DP,
     focusedScale: Float = FocusScale.NORMAL.factor,
+    /** Al volver la conexión, los pósters que fallaron se piden otra vez. */
+    online: Boolean = true,
 ) {
     // Fundido al cambiar de app: sale la tira vieja (100 ms) y entra la nueva (220 ms).
     // Una sola tira compuesta a la vez y alfa sin capa fuera de pantalla (ModulateAlpha): el
@@ -133,6 +136,7 @@ fun ContentShelf(
                     entries = remember(s.app, posterHeightDp) { flattenShelf(s.app, posterHeightDp) },
                     posterHeightDp = posterHeightDp,
                     focusedScale = focusedScale,
+                    online = online,
                     firstItemFocus = firstItemFocus,
                     upTarget = upTarget,
                     downTarget = downTarget,
@@ -164,6 +168,7 @@ private fun ShelfRow(
     onItemClick: (ContentItem) -> Unit,
     posterHeightDp: Int,
     focusedScale: Float,
+    online: Boolean,
 ) {
     val room = scaleRoom(posterHeightDp, focusedScale)
     val listState = rememberLazyListState()
@@ -198,6 +203,7 @@ private fun ShelfRow(
                     posterHeightDp = posterHeightDp,
                     focusedScale = focusedScale,
                     room = room,
+                    online = online,
                     modifier = Modifier.padding(start = startGap.dp),
                     cardModifier = Modifier
                         .then(if (entry.isFirst && firstItemFocus != null) Modifier.focusRequester(firstItemFocus) else Modifier)
@@ -243,6 +249,7 @@ private fun PosterItem(
     posterHeightDp: Int,
     focusedScale: Float,
     room: Dp,
+    online: Boolean,
 ) {
     val width = entry.widthDp.dp
     Column(modifier = modifier.width(width)) {
@@ -264,7 +271,7 @@ private fun PosterItem(
             }
         }
         Spacer(Modifier.height(room))
-        PosterCard(entry.item, entry.widthDp, posterHeightDp, focusedScale, onClick, cardModifier)
+        PosterCard(entry.item, entry.widthDp, posterHeightDp, focusedScale, online, onClick, cardModifier)
     }
 }
 
@@ -274,6 +281,7 @@ private fun PosterCard(
     widthDp: Int,
     heightDp: Int,
     focusedScale: Float,
+    online: Boolean,
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
@@ -301,15 +309,23 @@ private fun PosterCard(
         Box(modifier = Modifier.fillMaxSize()) {
             // Marcador de error (sin red, URL rota o sin póster): el título sobre el gris.
             var failed by remember(item.posterUri) { mutableStateOf(item.posterUri == null) }
+            // Coil compara los ImageRequest por contenido: uno nuevo e igual no repite la carga.
+            // Para pedir el póster otra vez hay que recrear el AsyncImage.
+            var attempt by remember(item.posterUri) { mutableIntStateOf(0) }
+            LaunchedEffect(online) {
+                if (shouldRetryPoster(online, failed, item.posterUri)) attempt++
+            }
             if (item.posterUri != null) {
-                AsyncImage(
-                    model = request,
-                    contentDescription = item.title,
-                    contentScale = ContentScale.Crop,
-                    onError = { failed = true },
-                    onSuccess = { failed = false },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                key(attempt) {
+                    AsyncImage(
+                        model = request,
+                        contentDescription = item.title,
+                        contentScale = ContentScale.Crop,
+                        onError = { failed = true },
+                        onSuccess = { failed = false },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
             if (failed) {
                 Box(modifier = Modifier.fillMaxSize().padding(10.dp), contentAlignment = Alignment.Center) {

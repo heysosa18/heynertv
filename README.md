@@ -68,7 +68,7 @@ Con eso el Chromecast queda como antes: el launcher de Google (`launcherx`) nunc
 - **RCN** no publica nada: muestra "Esta app no publica contenido".
 - El contenido es solo el que cada app publica en TvProvider (sin APIs propias de Twitch/Emby).
 - Primer arranque justo tras instalar/actualizar: ~3 s. Luego abre en 0,1–1 s.
-- Sin red, los pósters muestran solo su título.
+- Sin red, la barra superior muestra "Sin conexión" y los pósters que no cargan muestran solo su título; al volver la red se piden otra vez.
 - El HOME enviado por ADB lo atiende el respaldo (ventana), con un parpadeo del launcher de Google; con el control físico no se ve.
 
 ## Desarrollo
