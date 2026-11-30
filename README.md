@@ -4,7 +4,7 @@ Launcher propio para **Chromecast con Google TV** (Android 14, 2 GB de RAM).
 Paquete: `dev.heyner.tvhome` (nombre de trabajo: TvHome). Versión **1.1.0**.
 
 Qué hace:
-- Dock inferior translúcido con tus apps (ordenables: mantener OK sobre una app → ‹ › para moverla).
+- Dock inferior translúcido con tus apps (mantener OK sobre una app → Mover / Ocultar / Info de la app).
 - Arriba, el contenido de la app enfocada: "Seguir viendo" y recomendaciones que cada app publica en TvProvider. OK sobre un póster lo abre en su app.
 - Fondo con el color de la app enfocada.
 - Reloj y engranaje: OK abre Ajustes del sistema; mantener OK abre un menú: "Ajustes de HeynerTV", "Ajustes del sistema" y "Orden y apps visibles".

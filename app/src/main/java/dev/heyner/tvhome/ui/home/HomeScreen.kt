@@ -2,6 +2,8 @@ package dev.heyner.tvhome.ui.home
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -50,7 +52,9 @@ fun HomeScreen(viewModel: HomeViewModel) {
     val homeAssigned by viewModel.homeAssigned.collectAsState()
     val allApps by viewModel.allApps.collectAsState()
     val settings by viewModel.settings.collectAsState()
-    // P8: modo mover (mantener OK sobre una app) y diálogo "Apps" (mantener OK en el engranaje).
+    // Menú de una app (mantener OK sobre ella), modo mover (P8) y diálogo "Apps" (mantener OK en
+    // el engranaje).
+    var menuPkg by remember { mutableStateOf<String?>(null) }
     var movingPkg by remember { mutableStateOf<String?>(null) }
     val moveKeys = remember { arrayOfNulls<MoveModeKeys>(1) }
     // Posición de la fila antes del último movimiento (índice, desplazamiento). Sin estado de Compose.
@@ -130,6 +134,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
             viewModel.onOpenSettingsHandled()
             showGearMenu = false
             showAppsDialog = false
+            menuPkg = null
             movingPkg = null
             showSettings = true
         }
@@ -183,6 +188,42 @@ fun HomeScreen(viewModel: HomeViewModel) {
         withFrameNanos { }
         rowState.scrollToItem(i, off)
         rowState.ensureVisible(index)
+    }
+
+    apps.firstOrNull { it.packageName == menuPkg }?.let { app ->
+        val pkg = app.packageName
+        val focusCard: (String) -> Unit = { target ->
+            runCatching { requesterFor(target).requestFocus() }
+                .onFailure { Log.w(HomeViewModel.TAG, "Menú: no se pudo enfocar $target", it) }
+        }
+        AppMenu(
+            appLabel = app.label,
+            options = appMenuOptions(apps.size),
+            onSelect = { option ->
+                menuPkg = null
+                when (option) {
+                    AppMenuOption.MOVE -> {
+                        focusCard(pkg)
+                        moveKeys[0] = MoveModeKeys()
+                        movingPkg = pkg
+                    }
+                    AppMenuOption.HIDE -> {
+                        // El foco pasa a la vecina antes de que la tarjeta desaparezca; si no,
+                        // acabaría en el engranaje.
+                        focusAfterHide(pkg, apps.map { it.packageName })?.let(focusCard)
+                        viewModel.setAppVisible(pkg, false)
+                    }
+                    AppMenuOption.INFO -> {
+                        focusCard(pkg)
+                        openAppInfo(context, pkg)
+                    }
+                }
+            },
+            onDismiss = {
+                menuPkg = null
+                focusCard(pkg)
+            },
+        )
     }
 
     if (showGearMenu) {
@@ -284,10 +325,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
                         upTarget = upFromDock,
                         onFocused = { viewModel.onAppFocused(it.packageName) },
                         onClick = { launchApp(context, it) },
-                        onLongClick = {
-                            moveKeys[0] = MoveModeKeys()
-                            movingPkg = it.packageName
-                        },
+                        onLongClick = { menuPkg = it.packageName },
                         state = rowState,
                         movingPkg = movingPkg,
                         onMoveKey = onMoveKey,
@@ -375,6 +413,17 @@ private fun launchContent(context: Context, item: ContentItem, apps: List<AppEnt
                 fallback()
             }
         }
+    }
+}
+
+/** Pantalla del sistema con la información de una app (desinstalar, permisos, forzar cierre…). */
+private fun openAppInfo(context: Context, pkg: String) {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        context.startActivity(intent)
+    } catch (e: Exception) {
+        Log.w(HomeViewModel.TAG, "No se pudo abrir la información de $pkg", e)
     }
 }
 

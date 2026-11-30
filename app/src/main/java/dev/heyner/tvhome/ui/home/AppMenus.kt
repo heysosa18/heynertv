@@ -81,6 +81,33 @@ fun GearMenu(
     }
 }
 
+/** Mantener OK sobre una app del dock: qué hacer con ella. */
+@Composable
+fun AppMenu(
+    appLabel: String,
+    options: List<AppMenuOption>,
+    onSelect: (AppMenuOption) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val first = remember { FocusRequester() }
+    Panel(title = appLabel, onDismiss = onDismiss) {
+        Column {
+            options.forEachIndexed { index, option ->
+                ListItem(
+                    selected = false,
+                    onClick = { onSelect(option) },
+                    headlineContent = { Text(option.label) },
+                    modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
+                )
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        runCatching { first.requestFocus() }
+    }
+}
+
 /** Diálogo "Apps" (desde el menú del engranaje o los Ajustes): todas las apps con visible/oculta. */
 @Composable
 fun AppsDialog(apps: List<AppToggle>, onToggle: (String, Boolean) -> Unit, onDismiss: () -> Unit) {
