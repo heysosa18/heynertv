@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
                 HomeScreen(vm)
             }
         }
+        if (savedInstanceState == null && intent?.action == HomeButtonService.ACTION_OPEN_SETTINGS) vm.openSettings()
         if (checkSelfPermission(READ_TV_LISTINGS) != PackageManager.PERMISSION_GRANTED) {
             // Si el sistema no muestra diálogo, queda el camino ADB (pm grant).
             requestTvListings.launch(READ_TV_LISTINGS)
@@ -57,6 +58,10 @@ class MainActivity : ComponentActivity() {
      */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.action == HomeButtonService.ACTION_OPEN_SETTINGS) {
+            vm.openSettings()
+            return
+        }
         if (intent.action != HomeButtonService.ACTION_HOME) return
         val fromTvHome = intent.getBooleanExtra(HomeButtonService.EXTRA_FROM_TVHOME, false)
         if (isHomeInTvHome(SystemClock.uptimeMillis() - pausedAt, fromTvHome)) vm.onHomeInTvHome()

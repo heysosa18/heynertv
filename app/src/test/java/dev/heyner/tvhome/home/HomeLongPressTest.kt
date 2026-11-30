@@ -1,5 +1,6 @@
 package dev.heyner.tvhome.home
 
+import dev.heyner.tvhome.data.HomeLongPressAction
 import dev.heyner.tvhome.home.HomeLongPress.Action
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -34,5 +35,13 @@ class HomeLongPressTest {
     @Test
     fun soltarSinDownEsCorta() {
         assertEquals(Action.OpenHome, HomeLongPress().onUp())
+    }
+
+    // A5: qué hace mantener HOME según el ajuste.
+    @Test
+    fun mantenerHomeSegunElAjuste() {
+        assertEquals(Action.OpenSettings, longPressAction(HomeLongPressAction.SYSTEM_SETTINGS))
+        assertEquals(Action.OpenAppSettings, longPressAction(HomeLongPressAction.APP_SETTINGS))
+        assertEquals(Action.None, longPressAction(HomeLongPressAction.NOTHING))
     }
 }

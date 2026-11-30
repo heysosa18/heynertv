@@ -9,13 +9,22 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import dev.heyner.tvhome.MainActivity
+import dev.heyner.tvhome.data.HomeLongPressAction
+import dev.heyner.tvhome.data.SettingsStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import dev.heyner.tvhome.openSystemSettings
 
 /**
  * Toma el botón Home (decisión de P6: A con B de respaldo).
  *  - A (tecla, principal): filtra KEYCODE_HOME. Pulsación corta → abre TvHome al soltar
- *    (instantáneo, launcherx ni se inicia). Mantener 0,5 s → abre los Ajustes del sistema, como
- *    el engranaje. Cualquier otra tecla pasa sin tocar (`onKeyEvent` devuelve false).
+ *    (instantáneo, launcherx ni se inicia). Mantener 0,5 s → lo que diga el ajuste "Mantener
+ *    HOME" (por defecto, los Ajustes del sistema, como el engranaje). Cualquier otra tecla pasa sin tocar (`onKeyEvent` devuelve false).
  *  - B (ventana, respaldo): si aun así aparece la pantalla de inicio de launcherx (p. ej. con
  *    el HOME inyectado por ADB, que no pasa por el filtro de teclas), abre TvHome encima.
  */
@@ -26,7 +35,23 @@ class HomeButtonService : AccessibilityService() {
 
     private val longPress = HomeLongPress()
     private val handler = Handler(Looper.getMainLooper())
-    private val longPressTimeout = Runnable { act(longPress.onTimeout()) }
+    private val longPressTimeout = Runnable {
+        if (longPress.onTimeout() != HomeLongPress.Action.None) act(longPressAction(longPressSetting))
+    }
+
+    /** Ajuste "Mantener HOME", leído del mismo DataStore que la app (mismo proceso). */
+    @Volatile private var longPressSetting = HomeLongPressAction.SYSTEM_SETTINGS
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        scope.launch {
+            SettingsStore(this@HomeButtonService).settings
+                .map { it.homeLongPress }
+                .distinctUntilChanged()
+                .collect { longPressSetting = it }
+        }
+    }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode != KeyEvent.KEYCODE_HOME) return false
@@ -50,6 +75,14 @@ class HomeButtonService : AccessibilityService() {
                 Log.i(TAG, "A: HOME largo → Ajustes")
                 openSystemSettings(this)
             }
+            HomeLongPress.Action.OpenAppSettings -> {
+                Log.i(TAG, "A: HOME largo → Ajustes de HeynerTV")
+                startActivity(
+                    Intent(this, MainActivity::class.java)
+                        .setAction(ACTION_OPEN_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+                )
+            }
             HomeLongPress.Action.None -> Unit
         }
     }
@@ -72,6 +105,7 @@ class HomeButtonService : AccessibilityService() {
 
     override fun onDestroy() {
         handler.removeCallbacks(longPressTimeout)
+        scope.cancel()
         super.onDestroy()
     }
 
@@ -89,6 +123,7 @@ class HomeButtonService : AccessibilityService() {
     companion object {
         const val TAG = "TvHomeHome"
         const val ACTION_HOME = "dev.heyner.tvhome.HOME"
+        const val ACTION_OPEN_SETTINGS = "dev.heyner.tvhome.OPEN_SETTINGS"
         const val EXTRA_FROM_TVHOME = "from_tvhome"
         private const val LAUNCHERX = "com.google.android.apps.tv.launcherx"
         private const val LAUNCHERX_HOME = "com.google.android.apps.tv.launcherx.home.HomeActivity"

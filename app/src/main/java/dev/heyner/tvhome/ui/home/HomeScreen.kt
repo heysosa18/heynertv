@@ -124,6 +124,17 @@ fun HomeScreen(viewModel: HomeViewModel) {
     // Home estando en TvHome: la fila vuelve al inicio y el foco a la primera app. La tira sigue
     // sola: cambia a la de la primera app, o (si ya era esa) vuelve al inicio al perder el foco.
     LaunchedEffect(viewModel) {
+        viewModel.openSettingsPending.collect { pending ->
+            if (!pending) return@collect
+            viewModel.onOpenSettingsHandled()
+            showGearMenu = false
+            showAppsDialog = false
+            movingPkg = null
+            showSettings = true
+        }
+    }
+
+    LaunchedEffect(viewModel) {
         viewModel.homeInTvHome.collect {
             val first = apps.firstOrNull() ?: return@collect
             Log.i(HomeViewModel.TAG, "HOME en TvHome: foco a ${first.packageName}")

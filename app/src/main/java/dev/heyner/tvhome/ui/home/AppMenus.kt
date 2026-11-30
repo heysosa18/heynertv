@@ -31,21 +31,20 @@ private val PanelShape = RoundedCornerShape(20.dp)
 private val PanelColor = Color(0xF0202024)
 
 /**
- * Panel de diálogo. Ignora la tecla que se suelta sin haberse pulsado dentro del diálogo:
- * es el final de la pulsación larga que lo abrió y no debe activar la primera opción.
+ * Panel de diálogo. Ignora el resto de la pulsación larga que lo abrió (repeticiones y el soltar)
+ * para que no active la primera opción ([OpeningKeyGuard]).
  */
 @Composable
 private fun Panel(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
-        val sawDown = remember { BooleanArray(1) }
+        val guard = remember { OpeningKeyGuard() }
         Column(
             modifier = Modifier
                 .width(380.dp)
                 .background(PanelColor, PanelShape)
                 .padding(24.dp)
                 .onPreviewKeyEvent { e ->
-                    if (e.type == KeyEventType.KeyDown) sawDown[0] = true
-                    e.type == KeyEventType.KeyUp && !sawDown[0]
+                    guard.consume(e.type == KeyEventType.KeyDown, e.nativeKeyEvent.repeatCount)
                 },
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

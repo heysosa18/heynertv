@@ -112,6 +112,22 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Home pulsado estando ya en TvHome: el foco vuelve a la primera app del dock. */
     val homeInTvHome: SharedFlow<Unit> = _homeInTvHome
 
+    private val _openSettingsPending = MutableStateFlow(false)
+
+    /**
+     * Pedido pendiente de abrir el panel de Ajustes (mantener HOME → "Ajustes de HeynerTV").
+     * StateFlow y no evento: en un arranque en frío llega antes de que la pantalla escuche.
+     */
+    val openSettingsPending: StateFlow<Boolean> = _openSettingsPending.asStateFlow()
+
+    fun openSettings() {
+        _openSettingsPending.value = true
+    }
+
+    fun onOpenSettingsHandled() {
+        _openSettingsPending.value = false
+    }
+
     fun setHomeAssigned(assigned: Boolean) {
         _homeAssigned.value = assigned
     }

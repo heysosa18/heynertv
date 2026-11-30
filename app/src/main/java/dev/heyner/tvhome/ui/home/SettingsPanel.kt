@@ -60,8 +60,8 @@ fun SettingsPanel(
         // a la derecha dentro de un Box, y sin atenuar para ver el home detrás.
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect { window?.setDimAmount(0f) }
-        // Ignora la tecla que se suelta sin haberse pulsado aquí (final de la pulsación que lo abrió).
-        val sawDown = remember { BooleanArray(1) }
+        // Ignora el resto de la pulsación que lo abrió (repeticiones y el soltar).
+        val guard = remember { OpeningKeyGuard() }
         val first = remember { FocusRequester() }
         var confirmReset by remember { mutableStateOf(false) }
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
@@ -72,8 +72,7 @@ fun SettingsPanel(
                 .background(SideColor, SideShape)
                 .padding(horizontal = 20.dp, vertical = 28.dp)
                 .onPreviewKeyEvent { e ->
-                    if (e.type == KeyEventType.KeyDown) sawDown[0] = true
-                    e.type == KeyEventType.KeyUp && !sawDown[0]
+                    guard.consume(e.type == KeyEventType.KeyDown, e.nativeKeyEvent.repeatCount)
                 },
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

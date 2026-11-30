@@ -1,14 +1,24 @@
 package dev.heyner.tvhome.home
 
+import dev.heyner.tvhome.data.HomeLongPressAction
+
 /**
  * Pulsación corta / larga del botón Home (método A). Clase pura para probarla en JVM; el servicio
  * pone el temporizador y llama a [onTimeout] cuando vence.
  *  - Soltar antes del tiempo → abrir TvHome.
- *  - Mantener → al vencer el tiempo se abren los Ajustes del sistema (sin esperar a soltar), y
- *    el soltar posterior no hace nada.
+ *  - Mantener → al vencer el tiempo se hace lo que diga el ajuste "Mantener HOME"
+ *    ([longPressAction]; por defecto, Ajustes del sistema) sin esperar a soltar, y el soltar
+ *    posterior no hace nada.
  */
+/** Acción de mantener HOME según el ajuste (A5). */
+fun longPressAction(setting: HomeLongPressAction): HomeLongPress.Action = when (setting) {
+    HomeLongPressAction.SYSTEM_SETTINGS -> HomeLongPress.Action.OpenSettings
+    HomeLongPressAction.APP_SETTINGS -> HomeLongPress.Action.OpenAppSettings
+    HomeLongPressAction.NOTHING -> HomeLongPress.Action.None
+}
+
 class HomeLongPress {
-    enum class Action { None, OpenHome, OpenSettings, StartTimer }
+    enum class Action { None, OpenHome, OpenSettings, OpenAppSettings, StartTimer }
 
     private var down = false
     private var longFired = false
