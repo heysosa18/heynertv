@@ -6,11 +6,23 @@ import android.graphics.drawable.Drawable
 /**
  * Una app instalada que se puede mostrar en la fila.
  * [loadBanner] y [loadIcon] se resuelven bajo demanda (cuestan memoria).
+ *
+ * Dos entradas son iguales si coinciden paquete, nombre y [updatedAt] (última instalación o
+ * actualización; 0 si no se pudo leer). Los lambdas son nuevos en cada recarga y no cuentan:
+ * así una recarga sin cambios no redibuja el dock.
  */
-data class AppEntry(
+class AppEntry(
     val packageName: String,
     val label: String,
     val launchIntent: Intent?,
+    val updatedAt: Long = 0,
     val loadBanner: () -> Drawable? = { null },
     val loadIcon: () -> Drawable? = { null },
-)
+) {
+    override fun equals(other: Any?): Boolean =
+        this === other || other is AppEntry &&
+            packageName == other.packageName && label == other.label && updatedAt == other.updatedAt
+
+    override fun hashCode(): Int =
+        (packageName.hashCode() * 31 + label.hashCode()) * 31 + updatedAt.hashCode()
+}

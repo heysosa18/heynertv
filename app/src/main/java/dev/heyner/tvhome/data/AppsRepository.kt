@@ -63,6 +63,7 @@ class AppsRepository(context: Context) {
                     packageName = ai.packageName,
                     label = ri.loadLabel(pm).toString(),
                     launchIntent = pm.getLeanbackLaunchIntentForPackage(ai.packageName),
+                    updatedAt = runCatching { pm.getPackageInfo(ai.packageName, 0).lastUpdateTime }.getOrDefault(0L),
                     loadBanner = {
                         bannerOverride(ai.packageName) ?: ai.loadBanner(pm) ?: ai.applicationInfo.loadBanner(pm)
                     },
