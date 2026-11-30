@@ -30,3 +30,6 @@ backups/
 # Notas locales de Claude (rutas del equipo)
 CLAUDE.local.md
 .claude/settings.local.json
+
+# Banners propios por app (imágenes con marca de terceros: solo locales)
+app/src/local/

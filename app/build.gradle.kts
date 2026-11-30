@@ -61,6 +61,10 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // Banners propios por app (banner_override_<paquete con _>.png). Viven en app/src/local/,
+    // ignorado por git: suelen llevar logos de terceros y el repo es público.
+    sourceSets["main"].res.srcDir("src/local/res")
 }
 
 dependencies {

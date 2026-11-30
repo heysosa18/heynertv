@@ -34,8 +34,20 @@ fun orderApps(installed: List<AppEntry>, prefs: AppPrefs): List<AppEntry> {
         .mapNotNull { byPackage[it] }
 }
 
+/** Nombre del recurso de banner propio para [packageName]: `com.foo.bar` → `banner_override_com_foo_bar`. */
+fun bannerOverrideName(packageName: String): String =
+    "banner_override_" + packageName.replace(Regex("[^A-Za-z0-9_]"), "_").lowercase()
+
 class AppsRepository(context: Context) {
-    private val pm: PackageManager = context.applicationContext.packageManager
+    private val appContext = context.applicationContext
+    private val pm: PackageManager = appContext.packageManager
+
+    /** Banner propio (app/src/local/res) que reemplaza al de la app, o null si no hay. */
+    @android.annotation.SuppressLint("DiscouragedApi")
+    private fun bannerOverride(packageName: String): android.graphics.drawable.Drawable? {
+        val id = appContext.resources.getIdentifier(bannerOverrideName(packageName), "drawable", appContext.packageName)
+        return if (id != 0) appContext.getDrawable(id) else null
+    }
 
     /** Todas las apps con ícono de TV (sin TvHome ni TvProbe), ordenadas por nombre. */
     suspend fun loadInstalled(): List<AppEntry> = withContext(Dispatchers.IO) { queryInstalled() }
@@ -51,7 +63,9 @@ class AppsRepository(context: Context) {
                     packageName = ai.packageName,
                     label = ri.loadLabel(pm).toString(),
                     launchIntent = pm.getLeanbackLaunchIntentForPackage(ai.packageName),
-                    loadBanner = { ai.loadBanner(pm) ?: ai.applicationInfo.loadBanner(pm) },
+                    loadBanner = {
+                        bannerOverride(ai.packageName) ?: ai.loadBanner(pm) ?: ai.applicationInfo.loadBanner(pm)
+                    },
                     loadIcon = { ai.loadIcon(pm) },
                 )
             }
