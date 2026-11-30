@@ -7,10 +7,12 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -56,6 +58,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import dev.heyner.tvhome.data.model.ContentItem
 import dev.heyner.tvhome.ui.theme.Overscan
+import dev.heyner.tvhome.ui.theme.TvHomeColors
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -294,30 +297,48 @@ private fun PosterCard(
         // Gris de marcador: se ve mientras carga y si la imagen falla.
         colors = CardDefaults.colors(containerColor = PlaceholderGray, focusedContainerColor = PlaceholderGray),
     ) {
-        // Marcador de error (sin red, URL rota o sin póster): el título sobre el gris.
-        var failed by remember(item.posterUri) { mutableStateOf(item.posterUri == null) }
-        if (item.posterUri != null) {
-            AsyncImage(
-                model = request,
-                contentDescription = item.title,
-                contentScale = ContentScale.Crop,
-                onError = { failed = true },
-                onSuccess = { failed = false },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        if (failed) {
-            Box(modifier = Modifier.fillMaxSize().padding(10.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    text = displayTitle(item.title),
-                    color = Color.White.copy(alpha = 0.75f),
-                    fontSize = 13.sp,
-                    lineHeight = 16.sp,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
+        // La tarjeta apila su contenido en columna: el Box superpone imagen, título y barra.
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Marcador de error (sin red, URL rota o sin póster): el título sobre el gris.
+            var failed by remember(item.posterUri) { mutableStateOf(item.posterUri == null) }
+            if (item.posterUri != null) {
+                AsyncImage(
+                    model = request,
+                    contentDescription = item.title,
+                    contentScale = ContentScale.Crop,
+                    onError = { failed = true },
+                    onSuccess = { failed = false },
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
+            if (failed) {
+                Box(modifier = Modifier.fillMaxSize().padding(10.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = displayTitle(item.title),
+                        color = Color.White.copy(alpha = 0.75f),
+                        fontSize = 13.sp,
+                        lineHeight = 16.sp,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            item.progress?.let { ProgressBar(it, Modifier.align(Alignment.BottomCenter)) }
         }
+    }
+}
+
+/** Barra de lo ya visto, sobre el borde inferior del póster. */
+@Composable
+private fun ProgressBar(progress: Float, modifier: Modifier) {
+    Box(
+        modifier = modifier
+            .padding(start = 8.dp, end = 8.dp, bottom = 6.dp)
+            .fillMaxWidth()
+            .height(4.dp)
+            .background(Color.White.copy(alpha = 0.3f)),
+    ) {
+        Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(TvHomeColors.Accent))
     }
 }
 

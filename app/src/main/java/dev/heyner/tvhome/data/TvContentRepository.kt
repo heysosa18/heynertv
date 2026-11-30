@@ -129,6 +129,7 @@ class TvContentRepository(context: Context, private val scope: CoroutineScope) {
         val watchNext = queryWithAspect(
             WATCH_NEXT_URI,
             arrayOf("_id", "package_name", "title", "last_engagement_time_utc_millis", "poster_art_uri", "intent_uri"),
+            extraCols = arrayOf(POSITION_COL, DURATION_COL),
         ) { c, aspect ->
             WatchNextRow(
                 id = c.getLong(0),
@@ -138,25 +139,41 @@ class TvContentRepository(context: Context, private val scope: CoroutineScope) {
                 posterUri = c.getString(4),
                 aspectCode = aspect,
                 intentUri = c.getString(5),
+                positionMillis = c.longOrNull(POSITION_COL),
+                durationMillis = c.longOrNull(DURATION_COL),
             )
         }
         Log.i(TAG, "TvProvider: canales=${channels?.size} preview=${preview?.size} watchNext=${watchNext?.size}")
         return TvRows(channels, preview, watchNext)
     }
 
-    /** Consulta añadiendo `poster_art_aspect_ratio` al final; si esa columna falla, reintenta sin ella. */
-    private fun <T> queryWithAspect(uri: Uri, cols: Array<String>, map: (Cursor, Int?) -> T): List<T>? =
+    /**
+     * Consulta añadiendo `poster_art_aspect_ratio` y [extraCols] al final; si alguna de esas
+     * columnas falla, reintenta solo con [cols].
+     */
+    private fun <T> queryWithAspect(
+        uri: Uri,
+        cols: Array<String>,
+        extraCols: Array<String> = emptyArray(),
+        map: (Cursor, Int?) -> T,
+    ): List<T>? =
         try {
-            query(uri, cols + "poster_art_aspect_ratio") { c ->
+            query(uri, cols + "poster_art_aspect_ratio" + extraCols) { c ->
                 val i = cols.size
                 map(c, if (c.isNull(i)) null else c.getInt(i))
             }
         } catch (e: SecurityException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Columna poster_art_aspect_ratio falló en $uri ($e); se lee sin ella")
+            Log.w(TAG, "Columnas opcionales fallaron en $uri ($e); se lee sin ellas")
             query(uri, cols) { c -> map(c, null) }
         }
+
+    /** null si la columna no se pidió o viene vacía. */
+    private fun Cursor.longOrNull(column: String): Long? {
+        val i = getColumnIndex(column)
+        return if (i < 0 || isNull(i)) null else getLong(i)
+    }
 
     /** null si el provider devuelve cursor nulo. */
     private fun <T> query(uri: Uri, cols: Array<String>, map: (Cursor) -> T): List<T>? {
@@ -178,6 +195,8 @@ class TvContentRepository(context: Context, private val scope: CoroutineScope) {
     companion object {
         private const val TAG = "TvHome"
         private const val REFRESH_DEBOUNCE_MS = 2_000L
+        private const val POSITION_COL = "last_playback_position_millis"
+        private const val DURATION_COL = "duration_millis"
         val CHANNEL_URI: Uri = Uri.parse("content://android.media.tv/channel")
         val PREVIEW_URI: Uri = Uri.parse("content://android.media.tv/preview_program")
         val WATCH_NEXT_URI: Uri = Uri.parse("content://android.media.tv/watch_next_program")

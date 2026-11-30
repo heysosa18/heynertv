@@ -11,6 +11,8 @@ data class ContentItem(
     val posterUri: String?,
     val intentUri: String,
     val aspect: Float?,
+    /** Fracción vista (0..1]; solo en "Continuar viendo" y si la app publica posición y duración. */
+    val progress: Float? = null,
 )
 
 data class ContentSection(val title: String, val items: List<ContentItem>)
@@ -57,4 +59,6 @@ data class WatchNextRow(
     val posterUri: String?,
     val aspectCode: Int?,
     val intentUri: String?,
+    val positionMillis: Long? = null,
+    val durationMillis: Long? = null,
 )

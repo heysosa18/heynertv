@@ -5,6 +5,7 @@ import dev.heyner.tvhome.data.model.PreviewRow
 import dev.heyner.tvhome.data.model.WatchNextRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,6 +24,15 @@ class BuildAppContentTest {
         val section = map.getValue(pkg).sections.first()
         assertEquals(CONTINUE_WATCHING_TITLE, section.title)
         assertEquals(listOf("B", "C", "A"), section.items.map { it.title })
+    }
+
+    @Test
+    fun progresoSoloEnContinuarViendo() {
+        val channels = listOf(ChannelRow(10, pkg, "Canal"))
+        val row = wn(1, "A", 100).copy(positionMillis = 30_000, durationMillis = 120_000)
+        val sections = buildAppContent(channels, listOf(pp(2, 10, "B")), listOf(row)).getValue(pkg).sections
+        assertEquals(watchProgress(30_000, 120_000), sections[0].items.single().progress)
+        assertNull(sections[1].items.single().progress)
     }
 
     @Test

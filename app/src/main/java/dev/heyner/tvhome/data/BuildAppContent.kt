@@ -57,7 +57,10 @@ fun buildAppContent(
             .mapNotNull { r ->
                 val title = r.title?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 val intent = r.intentUri?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                ContentItem("wn:${r.id}", pkg, title, r.posterUri, intent, aspectFromCode(r.aspectCode))
+                ContentItem(
+                    "wn:${r.id}", pkg, title, r.posterUri, intent, aspectFromCode(r.aspectCode),
+                    progress = watchProgress(r.positionMillis, r.durationMillis),
+                )
             }
             .filter(::accept)
             .take(MAX_ITEMS_PER_SECTION)
