@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dev.heyner.tvhome.data.model.AppEntry
+import dev.heyner.tvhome.openSystemSettings
 import dev.heyner.tvhome.data.model.ContentItem
 import dev.heyner.tvhome.ui.backdrop.BackdropState
 import dev.heyner.tvhome.ui.theme.HomeBackground
@@ -54,6 +55,8 @@ fun HomeScreen(viewModel: HomeViewModel) {
     // Posición de la fila antes del último movimiento (índice, desplazamiento). Sin estado de Compose.
     val scrollBeforeMove = remember { arrayOfNulls<Pair<Int, Int>>(1) }
     var showAppsDialog by remember { mutableStateOf(false) }
+    var showGearMenu by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val settingsFocus = remember { FocusRequester() }
     val shelfFocus = remember { FocusRequester() }
@@ -170,6 +173,31 @@ fun HomeScreen(viewModel: HomeViewModel) {
         rowState.ensureVisible(index)
     }
 
+    if (showGearMenu) {
+        GearMenu(
+            onHeynerSettings = { showGearMenu = false; showSettings = true },
+            onSystemSettings = { showGearMenu = false; openSystemSettings(context) },
+            onApps = { showGearMenu = false; showAppsDialog = true },
+            onDismiss = {
+                showGearMenu = false
+                runCatching { settingsFocus.requestFocus() }
+            },
+        )
+    }
+
+    if (showSettings) {
+        SettingsPanel(
+            settings = settings,
+            onChange = viewModel::updateSettings,
+            onReset = viewModel::resetSettings,
+            onOpenApps = { showSettings = false; showAppsDialog = true },
+            onDismiss = {
+                showSettings = false
+                runCatching { settingsFocus.requestFocus() }
+            },
+        )
+    }
+
     if (showAppsDialog) {
         AppsDialog(
             apps = allApps,
@@ -203,7 +231,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 downTarget = downFromSettings,
                 homeAssigned = homeAssigned,
                 hint = if (movingPkg != null) "‹ ›  para mover    ·    OK  para dejarla aquí" else null,
-                onSettingsLongClick = { showAppsDialog = true },
+                onSettingsLongClick = { showGearMenu = true },
                 clockMode = settings.clockMode,
                 modifier = Modifier
                     .fillMaxWidth()

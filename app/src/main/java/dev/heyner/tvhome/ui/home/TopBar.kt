@@ -38,7 +38,7 @@ import kotlinx.coroutines.delay
  * Barra superior: reloj + engranaje.
  * [settingsFocusRequester] permite llegar al engranaje con DPAD_UP.
  * [downTarget] es a dónde va el foco con DPAD_DOWN (la última app enfocada).
- * Pulsación corta del engranaje: Ajustes del sistema. Larga: [onSettingsLongClick] (diálogo "Apps").
+ * Pulsación corta del engranaje: Ajustes del sistema. Larga: [onSettingsLongClick] (menú del engranaje).
  */
 @Composable
 fun TopBar(

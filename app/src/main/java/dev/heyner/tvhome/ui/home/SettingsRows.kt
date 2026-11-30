@@ -1,0 +1,90 @@
+package dev.heyner.tvhome.ui.home
+
+import dev.heyner.tvhome.data.BackdropIntensity
+import dev.heyner.tvhome.data.BackdropMode
+import dev.heyner.tvhome.data.ClockMode
+import dev.heyner.tvhome.data.DockSize
+import dev.heyner.tvhome.data.FocusScale
+import dev.heyner.tvhome.data.HomeLongPressAction
+import dev.heyner.tvhome.data.HomeSettings
+import dev.heyner.tvhome.data.PosterHeight
+
+// Filas de la pantalla de Ajustes (A4). Lógica pura, probada en JVM.
+
+enum class SettingRow(val label: String) {
+    DOCK_SIZE("Tamaño del dock"),
+    POSTER_HEIGHT("Altura de pósters"),
+    FOCUS_SCALE("Zoom al enfocar"),
+    CLOCK("Reloj"),
+    BACKDROP("Fondo"),
+    BACKDROP_INTENSITY("Intensidad del fondo"),
+    SHOW_CONTINUE("Seguir viendo"),
+    SHOW_RECOMMENDATIONS("Recomendaciones"),
+    HOME_LONG_PRESS("Mantener HOME"),
+}
+
+/** Valor siguiente ([delta] = +1) o anterior (-1) de [row], dando la vuelta en los extremos. */
+fun cycle(s: HomeSettings, row: SettingRow, delta: Int): HomeSettings = when (row) {
+    SettingRow.DOCK_SIZE -> s.copy(dockSize = s.dockSize.step(delta))
+    SettingRow.POSTER_HEIGHT -> s.copy(posterHeight = s.posterHeight.step(delta))
+    SettingRow.FOCUS_SCALE -> s.copy(focusScale = s.focusScale.step(delta))
+    SettingRow.CLOCK -> s.copy(clockMode = s.clockMode.step(delta))
+    SettingRow.BACKDROP -> s.copy(backdropMode = s.backdropMode.step(delta))
+    SettingRow.BACKDROP_INTENSITY -> s.copy(backdropIntensity = s.backdropIntensity.step(delta))
+    SettingRow.SHOW_CONTINUE -> s.copy(showContinueWatching = !s.showContinueWatching)
+    SettingRow.SHOW_RECOMMENDATIONS -> s.copy(showRecommendations = !s.showRecommendations)
+    SettingRow.HOME_LONG_PRESS -> s.copy(homeLongPress = s.homeLongPress.step(delta))
+}
+
+/** Texto del valor actual de [row]. */
+fun valueLabel(s: HomeSettings, row: SettingRow): String = when (row) {
+    SettingRow.DOCK_SIZE -> when (s.dockSize) {
+        DockSize.SMALL -> "Pequeño"
+        DockSize.NORMAL -> "Normal"
+        DockSize.LARGE -> "Grande"
+    }
+    SettingRow.POSTER_HEIGHT -> when (s.posterHeight) {
+        PosterHeight.SMALL -> "Baja"
+        PosterHeight.NORMAL -> "Normal"
+        PosterHeight.LARGE -> "Alta"
+    }
+    SettingRow.FOCUS_SCALE -> when (s.focusScale) {
+        FocusScale.NONE -> "Sin zoom"
+        FocusScale.SUBTLE -> "Suave"
+        FocusScale.NORMAL -> "Normal"
+        FocusScale.STRONG -> "Fuerte"
+    }
+    SettingRow.CLOCK -> when (s.clockMode) {
+        ClockMode.SYSTEM -> "Del sistema"
+        ClockMode.H12 -> "12 h"
+        ClockMode.H24 -> "24 h"
+        ClockMode.HIDDEN -> "Oculto"
+    }
+    SettingRow.BACKDROP -> when (s.backdropMode) {
+        BackdropMode.APP_COLOR -> "Color de la app"
+        BackdropMode.BLACK -> "Negro"
+    }
+    SettingRow.BACKDROP_INTENSITY -> when (s.backdropIntensity) {
+        BackdropIntensity.SOFT -> "Suave"
+        BackdropIntensity.NORMAL -> "Normal"
+        BackdropIntensity.STRONG -> "Intensa"
+    }
+    SettingRow.SHOW_CONTINUE -> yesNo(s.showContinueWatching)
+    SettingRow.SHOW_RECOMMENDATIONS -> yesNo(s.showRecommendations)
+    SettingRow.HOME_LONG_PRESS -> when (s.homeLongPress) {
+        HomeLongPressAction.SYSTEM_SETTINGS -> "Ajustes del sistema"
+        HomeLongPressAction.APP_SETTINGS -> "Ajustes de HeynerTV"
+        HomeLongPressAction.NOTHING -> "Nada"
+    }
+}
+
+/** La intensidad no aplica con fondo negro: se muestra atenuada. */
+fun isEnabled(s: HomeSettings, row: SettingRow): Boolean =
+    !(row == SettingRow.BACKDROP_INTENSITY && s.backdropMode == BackdropMode.BLACK)
+
+private fun yesNo(b: Boolean) = if (b) "Sí" else "No"
+
+private inline fun <reified E : Enum<E>> E.step(delta: Int): E {
+    val all = enumValues<E>()
+    return all[Math.floorMod(ordinal + delta, all.size)]
+}

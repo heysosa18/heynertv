@@ -209,6 +209,15 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { prefs.update { change(reconcile(it, pkgs)) } }
     }
 
+    /** Cambia un ajuste (pantalla de Ajustes). Se guarda al momento. */
+    fun updateSettings(next: HomeSettings) {
+        viewModelScope.launch { settingsStore.update { next } }
+    }
+
+    fun resetSettings() {
+        viewModelScope.launch { settingsStore.reset() }
+    }
+
     fun onAppFocused(packageName: String) = focus.onDockFocused(packageName)
 
     fun onShelfItemFocused(item: ContentItem) = focus.onShelfFocused(item)

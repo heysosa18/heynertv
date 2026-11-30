@@ -55,7 +55,34 @@ private fun Panel(title: String, onDismiss: () -> Unit, content: @Composable () 
     }
 }
 
-/** Diálogo "Apps" (pulsación larga sobre el engranaje): todas las apps con visible/oculta. */
+/** Mantener OK sobre el engranaje: qué ajustes abrir. */
+@Composable
+fun GearMenu(
+    onHeynerSettings: () -> Unit,
+    onSystemSettings: () -> Unit,
+    onApps: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val first = remember { FocusRequester() }
+    Panel(title = "Ajustes", onDismiss = onDismiss) {
+        Column {
+            ListItem(
+                selected = false,
+                onClick = onHeynerSettings,
+                headlineContent = { Text("Ajustes de HeynerTV") },
+                modifier = Modifier.focusRequester(first),
+            )
+            ListItem(selected = false, onClick = onSystemSettings, headlineContent = { Text("Ajustes del sistema") })
+            ListItem(selected = false, onClick = onApps, headlineContent = { Text("Orden y apps visibles") })
+        }
+    }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        runCatching { first.requestFocus() }
+    }
+}
+
+/** Diálogo "Apps" (desde el menú del engranaje o los Ajustes): todas las apps con visible/oculta. */
 @Composable
 fun AppsDialog(apps: List<AppToggle>, onToggle: (String, Boolean) -> Unit, onDismiss: () -> Unit) {
     val first = remember { FocusRequester() }

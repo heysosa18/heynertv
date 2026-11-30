@@ -1,0 +1,86 @@
+package dev.heyner.tvhome.ui.home
+
+import dev.heyner.tvhome.data.BackdropMode
+import dev.heyner.tvhome.data.ClockMode
+import dev.heyner.tvhome.data.DockSize
+import dev.heyner.tvhome.data.HomeSettings
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SettingsRowsTest {
+    private val d = HomeSettings()
+
+    @Test
+    fun ordenDeLasFilasComoEnElPlan() {
+        assertEquals(
+            listOf(
+                "Tamaño del dock", "Altura de pósters", "Zoom al enfocar", "Reloj", "Fondo",
+                "Intensidad del fondo", "Seguir viendo", "Recomendaciones", "Mantener HOME",
+            ),
+            SettingRow.entries.map { it.label },
+        )
+    }
+
+    @Test
+    fun okAvanzaYDaLaVuelta() {
+        val s1 = cycle(d, SettingRow.DOCK_SIZE, +1)
+        assertEquals(DockSize.LARGE, s1.dockSize)
+        assertEquals(DockSize.SMALL, cycle(s1, SettingRow.DOCK_SIZE, +1).dockSize)
+    }
+
+    @Test
+    fun izquierdaRetrocedeYDaLaVuelta() {
+        val s = d.copy(clockMode = ClockMode.SYSTEM)
+        assertEquals(ClockMode.HIDDEN, cycle(s, SettingRow.CLOCK, -1).clockMode)
+        assertEquals(ClockMode.SYSTEM, cycle(cycle(s, SettingRow.CLOCK, -1), SettingRow.CLOCK, +1).clockMode)
+    }
+
+    @Test
+    fun siNoAlternaEnAmbosSentidos() {
+        assertFalse(cycle(d, SettingRow.SHOW_CONTINUE, +1).showContinueWatching)
+        assertFalse(cycle(d, SettingRow.SHOW_RECOMMENDATIONS, -1).showRecommendations)
+    }
+
+    @Test
+    fun cadaFilaSoloCambiaSuCampo() {
+        for (row in SettingRow.entries) {
+            val changed = cycle(d, row, +1)
+            val others = SettingRow.entries.filter { it != row }
+            for (o in others) assertEquals("$row tocó $o", valueLabel(d, o), valueLabel(changed, o))
+            assertTrue("$row no cambió", valueLabel(d, row) != valueLabel(changed, row))
+        }
+    }
+
+    @Test
+    fun todosLosValoresTienenTextoDistinto() {
+        for (row in SettingRow.entries) {
+            val labels = mutableListOf<String>()
+            var s = d
+            repeat(6) { labels += valueLabel(s, row); s = cycle(s, row, +1) }
+            val distinct = labels.distinct()
+            assertTrue(distinct.all { it.isNotBlank() })
+            // Tras recorrer todas las opciones se vuelve al inicio, sin repetir textos por el camino.
+            val period = labels.drop(1).indexOf(labels[0]) + 1
+            assertTrue("$row sin opciones", period >= 2)
+            assertEquals("$row repite textos", distinct.size, period)
+        }
+    }
+
+    @Test
+    fun textosDeLosValoresPorDefecto() {
+        assertEquals("Normal", valueLabel(d, SettingRow.DOCK_SIZE))
+        assertEquals("Del sistema", valueLabel(d, SettingRow.CLOCK))
+        assertEquals("Color de la app", valueLabel(d, SettingRow.BACKDROP))
+        assertEquals("Sí", valueLabel(d, SettingRow.SHOW_CONTINUE))
+        assertEquals("Ajustes del sistema", valueLabel(d, SettingRow.HOME_LONG_PRESS))
+    }
+
+    @Test
+    fun intensidadNoAplicaConFondoNegro() {
+        assertTrue(isEnabled(d, SettingRow.BACKDROP_INTENSITY))
+        assertFalse(isEnabled(d.copy(backdropMode = BackdropMode.BLACK), SettingRow.BACKDROP_INTENSITY))
+        assertTrue(SettingRow.entries.filter { it != SettingRow.BACKDROP_INTENSITY }.all { isEnabled(d.copy(backdropMode = BackdropMode.BLACK), it) })
+    }
+}

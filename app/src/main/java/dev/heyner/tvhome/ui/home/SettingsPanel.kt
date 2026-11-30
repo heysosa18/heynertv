@@ -1,0 +1,132 @@
+package dev.heyner.tvhome.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.tv.material3.DenseListItem
+import androidx.tv.material3.Text
+import dev.heyner.tvhome.data.HomeSettings
+
+private val SideShape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp)
+private val SideColor = Color(0xF0202024)
+
+/**
+ * "Ajustes de HeynerTV": panel a la derecha sin oscurecer el resto, para ver el home cambiar
+ * en vivo detrás. OK o › pasa al valor siguiente; ‹ al anterior. Cada cambio se guarda al momento.
+ */
+@Composable
+fun SettingsPanel(
+    settings: HomeSettings,
+    onChange: (HomeSettings) -> Unit,
+    onReset: () -> Unit,
+    onOpenApps: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        // La ventana ocupa todo el ancho (usePlatformDefaultWidth = false): el panel se alinea
+        // a la derecha dentro de un Box, y sin atenuar para ver el home detrás.
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { window?.setDimAmount(0f) }
+        // Ignora la tecla que se suelta sin haberse pulsado aquí (final de la pulsación que lo abrió).
+        val sawDown = remember { BooleanArray(1) }
+        val first = remember { FocusRequester() }
+        var confirmReset by remember { mutableStateOf(false) }
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+        Column(
+            modifier = Modifier
+                .width(400.dp)
+                .fillMaxHeight()
+                .background(SideColor, SideShape)
+                .padding(horizontal = 20.dp, vertical = 28.dp)
+                .onPreviewKeyEvent { e ->
+                    if (e.type == KeyEventType.KeyDown) sawDown[0] = true
+                    e.type == KeyEventType.KeyUp && !sawDown[0]
+                },
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(text = "Ajustes de HeynerTV", color = Color.White, fontSize = 20.sp)
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                items(SettingRow.entries, key = { it.name }) { row ->
+                    val enabled = isEnabled(settings, row)
+                    DenseListItem(
+                        selected = false,
+                        enabled = enabled,
+                        onClick = { onChange(cycle(settings, row, +1)) },
+                        headlineContent = { Text(row.label) },
+                        trailingContent = { Text("‹  ${valueLabel(settings, row)}  ›", fontSize = 14.sp) },
+                        modifier = Modifier
+                            .then(if (row.ordinal == 0) Modifier.focusRequester(first) else Modifier)
+                            .onPreviewKeyEvent { e ->
+                                val delta = when (e.key) {
+                                    Key.DirectionLeft -> -1
+                                    Key.DirectionRight -> +1
+                                    else -> return@onPreviewKeyEvent false
+                                }
+                                // Fila atenuada: se puede enfocar pero no cambia.
+                                if (enabled && e.type == KeyEventType.KeyDown) onChange(cycle(settings, row, delta))
+                                true
+                            },
+                    )
+                }
+                item(key = "apps") {
+                    DenseListItem(
+                        selected = false,
+                        onClick = onOpenApps,
+                        headlineContent = { Text("Orden y apps visibles…") },
+                    )
+                }
+                item(key = "reset") {
+                    DenseListItem(
+                        selected = false,
+                        onClick = {
+                            if (confirmReset) onReset()
+                            confirmReset = !confirmReset
+                        },
+                        headlineContent = {
+                            Text(if (confirmReset) "OK otra vez para restablecer" else "Restablecer valores de fábrica")
+                        },
+                        modifier = Modifier.onFocusChanged { if (!it.isFocused) confirmReset = false },
+                    )
+                }
+            }
+        }
+        }
+        LaunchedEffect(Unit) {
+            withFrameNanos { }
+            runCatching { first.requestFocus() }
+        }
+    }
+}
