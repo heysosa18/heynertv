@@ -63,6 +63,7 @@ class SettingsTest {
             homeLongPress = HomeLongPressAction.NOTHING,
             font = AppFont.FIGTREE,
             showAppName = false,
+            showDate = true,
         )
         assertEquals(s, HomeSettings.fromMap(s.toMap()))
     }
@@ -83,6 +84,7 @@ class SettingsTest {
                 "home_long_press" to "system_settings",
                 "font" to "lexend",
                 "show_app_name" to "true",
+                "show_date" to "false",
             ),
             HomeSettings().toMap(),
         )
@@ -110,6 +112,14 @@ class SettingsTest {
     fun nombreDeLaAppSePuedeApagar() {
         assertTrue(HomeSettings().showAppName)
         assertEquals(false, HomeSettings.fromMap(mapOf("show_app_name" to "false")).showAppName)
+    }
+
+    // Apagada por defecto: el home queda como antes.
+    @Test
+    fun fechaSePuedeEncender() {
+        assertEquals(false, HomeSettings().showDate)
+        assertEquals(true, HomeSettings.fromMap(mapOf("show_date" to "true")).showDate)
+        assertEquals(false, HomeSettings.fromMap(mapOf("show_date" to "quizá")).showDate)
     }
 
     @Test

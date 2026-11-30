@@ -18,6 +18,7 @@ enum class SettingRow(val label: String) {
     FOCUS_SCALE("Zoom al enfocar"),
     FONT("Tipo de letra"),
     CLOCK("Reloj"),
+    SHOW_DATE("Fecha"),
     BACKDROP("Fondo"),
     BACKDROP_INTENSITY("Intensidad del fondo"),
     SHOW_CONTINUE("Seguir viendo"),
@@ -33,6 +34,7 @@ fun cycle(s: HomeSettings, row: SettingRow, delta: Int): HomeSettings = when (ro
     SettingRow.FOCUS_SCALE -> s.copy(focusScale = s.focusScale.step(delta))
     SettingRow.FONT -> s.copy(font = s.font.step(delta))
     SettingRow.CLOCK -> s.copy(clockMode = s.clockMode.step(delta))
+    SettingRow.SHOW_DATE -> s.copy(showDate = !s.showDate)
     SettingRow.BACKDROP -> s.copy(backdropMode = s.backdropMode.step(delta))
     SettingRow.BACKDROP_INTENSITY -> s.copy(backdropIntensity = s.backdropIntensity.step(delta))
     SettingRow.SHOW_CONTINUE -> s.copy(showContinueWatching = !s.showContinueWatching)
@@ -66,6 +68,7 @@ fun valueLabel(s: HomeSettings, row: SettingRow): String = when (row) {
         ClockMode.H24 -> "24 h"
         ClockMode.HIDDEN -> "Oculto"
     }
+    SettingRow.SHOW_DATE -> yesNo(s.showDate)
     SettingRow.BACKDROP -> when (s.backdropMode) {
         BackdropMode.APP_COLOR -> "Color de la app"
         BackdropMode.BLACK -> "Negro"

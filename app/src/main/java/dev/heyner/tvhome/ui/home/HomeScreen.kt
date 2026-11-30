@@ -387,6 +387,7 @@ private fun HomeTopBar(
         leftStyle = topBarLeftStyle(hint, homeAssigned),
         onSettingsLongClick = onSettingsLongClick,
         clockMode = settings.clockMode,
+        showDate = settings.showDate,
         online = online,
         modifier = modifier,
     )

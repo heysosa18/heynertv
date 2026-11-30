@@ -8,7 +8,7 @@ Qué hace:
 - Arriba, el contenido de la app enfocada: "Seguir viendo" y recomendaciones que cada app publica en TvProvider. OK sobre un póster lo abre en su app.
 - Fondo con el color de la app enfocada.
 - Reloj y engranaje: OK abre Ajustes del sistema; mantener OK abre un menú: "Ajustes de HeynerTV", "Ajustes del sistema" y "Orden y apps visibles".
-- Ajustes de HeynerTV (1.1.0): tamaño del dock, nombre de la app enfocada en la barra superior, altura de pósters, zoom al enfocar, reloj (sistema / 12 h / 24 h / oculto), fondo (color de la app o negro) y su intensidad, mostrar "Seguir viendo" y recomendaciones, y qué hace mantener Home. OK o › cambia el valor, ‹ vuelve al anterior; el home cambia en vivo detrás del panel. "Restablecer" vuelve a los valores de fábrica.
+- Ajustes de HeynerTV (1.1.0): tamaño del dock, nombre de la app enfocada en la barra superior, altura de pósters, zoom al enfocar, reloj (sistema / 12 h / 24 h / oculto), fecha junto al reloj (apagada de fábrica), fondo (color de la app o negro) y su intensidad, mostrar "Seguir viendo" y recomendaciones, y qué hace mantener Home. OK o › cambia el valor, ‹ vuelve al anterior; el home cambia en vivo detrás del panel. "Restablecer" vuelve a los valores de fábrica.
 - El botón Home del control abre HeynerTV (servicio de accesibilidad propio, como Projectivy). Mantener Home hace lo que elijas en Ajustes (por defecto, abre los Ajustes del sistema).
 
 Kotlin + Jetpack Compose for TV. Sin Android Studio: todo por línea de comandos.

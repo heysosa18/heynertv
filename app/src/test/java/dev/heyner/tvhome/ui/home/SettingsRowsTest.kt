@@ -17,7 +17,7 @@ class SettingsRowsTest {
     fun ordenDeLasFilasComoEnElPlan() {
         assertEquals(
             listOf(
-                "Tamaño del dock", "Nombre de la app", "Altura de pósters", "Zoom al enfocar", "Tipo de letra", "Reloj", "Fondo",
+                "Tamaño del dock", "Nombre de la app", "Altura de pósters", "Zoom al enfocar", "Tipo de letra", "Reloj", "Fecha", "Fondo",
                 "Intensidad del fondo", "Seguir viendo", "Recomendaciones", "Mantener HOME",
             ),
             SettingRow.entries.map { it.label },
@@ -96,6 +96,15 @@ class SettingsRowsTest {
         assertFalse(off.showAppName)
         assertEquals("No", valueLabel(off, SettingRow.SHOW_APP_NAME))
         assertTrue(cycle(off, SettingRow.SHOW_APP_NAME, -1).showAppName)
+    }
+
+    @Test
+    fun fechaAlterna() {
+        assertEquals("No", valueLabel(d, SettingRow.SHOW_DATE))
+        val on = cycle(d, SettingRow.SHOW_DATE, +1)
+        assertTrue(on.showDate)
+        assertEquals("Sí", valueLabel(on, SettingRow.SHOW_DATE))
+        assertFalse(cycle(on, SettingRow.SHOW_DATE, -1).showDate)
     }
 
     @Test

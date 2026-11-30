@@ -37,7 +37,7 @@ import kotlinx.coroutines.delay
 
 /**
  * Barra superior: texto a la izquierda ([leftText], ver [topBarLeftText]), aviso si no hay
- * conexión ([online]), reloj y engranaje.
+ * conexión ([online]), fecha ([showDate]), reloj y engranaje.
  * [settingsFocusRequester] permite llegar al engranaje con DPAD_UP.
  * [downTarget] es a dónde va el foco con DPAD_DOWN (la última app enfocada).
  * Pulsación corta del engranaje: Ajustes del sistema. Larga: [onSettingsLongClick] (menú del engranaje).
@@ -52,6 +52,7 @@ fun TopBar(
     modifier: Modifier = Modifier,
     clockMode: ClockMode = ClockMode.SYSTEM,
     online: Boolean = true,
+    showDate: Boolean = false,
 ) {
     val context = LocalContext.current
     Row(
@@ -75,7 +76,7 @@ fun TopBar(
             )
         }
         if (!online) OfflineNotice()
-        if (clockMode != ClockMode.HIDDEN) Clock(clockMode)
+        if (clockMode != ClockMode.HIDDEN || showDate) Clock(clockMode, showDate)
         IconButton(
             onClick = { openSystemSettings(context) },
             onLongClick = onSettingsLongClick,
@@ -110,28 +111,49 @@ private fun OfflineNotice() {
     }
 }
 
-/** Reloj que se actualiza en cada cambio de minuto, solo mientras la Activity es visible. */
+/**
+ * Fecha (si [showDate]) y hora (salvo reloj oculto). Se actualizan en cada cambio de minuto, solo
+ * mientras la Activity es visible.
+ */
 @Composable
-private fun Clock(mode: ClockMode) {
+private fun Clock(mode: ClockMode, showDate: Boolean) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var text by remember(mode) { mutableStateOf(currentClockText(context, mode)) }
+    var now by remember(mode) { mutableStateOf(currentClockText(context, mode)) }
     LaunchedEffect(lifecycleOwner, mode) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                text = currentClockText(context, mode)
+                now = currentClockText(context, mode)
                 delay(millisToNextMinute(System.currentTimeMillis()))
             }
         }
     }
-    Text(text = text, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showDate) {
+            Text(text = now.date, color = Color.White.copy(alpha = 0.70f), fontSize = 16.sp, maxLines = 1)
+        }
+        now.time?.let {
+            Text(text = it, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
 }
 
-private fun currentClockText(context: Context, mode: ClockMode): String {
+/** [time] es null con el reloj oculto. */
+private data class ClockText(val date: String, val time: String?)
+
+private fun currentClockText(context: Context, mode: ClockMode): ClockText {
     val now = Calendar.getInstance()
-    return formatClock(
-        now.get(Calendar.HOUR_OF_DAY),
-        now.get(Calendar.MINUTE),
-        clockIs24(mode, DateFormat.is24HourFormat(context)) ?: false,
+    return ClockText(
+        date = formatDate(
+            now.get(Calendar.DAY_OF_WEEK),
+            now.get(Calendar.DAY_OF_MONTH),
+            now.get(Calendar.MONTH),
+        ),
+        time = clockIs24(mode, DateFormat.is24HourFormat(context))?.let { is24 ->
+            formatClock(now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), is24)
+        },
     )
 }

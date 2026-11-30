@@ -1,5 +1,6 @@
 package dev.heyner.tvhome.ui.home
 
+import java.util.Calendar
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -18,6 +19,13 @@ class ClockFormatTest {
         assertEquals("9:05 a. m.", formatClock(9, 5, is24Hour = false))
         assertEquals("12:08 p. m.", formatClock(12, 8, is24Hour = false))
         assertEquals("11:59 p. m.", formatClock(23, 59, is24Hour = false))
+    }
+
+    @Test
+    fun formatoDeFecha() {
+        assertEquals("lun 30 nov", formatDate(Calendar.MONDAY, 30, Calendar.NOVEMBER))
+        assertEquals("dom 1 ene", formatDate(Calendar.SUNDAY, 1, Calendar.JANUARY))
+        assertEquals("sáb 31 dic", formatDate(Calendar.SATURDAY, 31, Calendar.DECEMBER))
     }
 
     @Test
