@@ -17,6 +17,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -40,6 +41,8 @@ import androidx.tv.material3.DenseListItem
 import androidx.tv.material3.Text
 import dev.heyner.tvhome.data.HomeSettings
 import dev.heyner.tvhome.ui.theme.fontFamilyFor
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private val SideShape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp)
 private val SideColor = Color(0xF0202024)
@@ -53,6 +56,8 @@ fun SettingsPanel(
     settings: HomeSettings,
     onChange: (HomeSettings) -> Unit,
     onReset: () -> Unit,
+    onExport: suspend () -> String?,
+    onImport: suspend () -> ImportResult,
     onOpenApps: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -65,6 +70,12 @@ fun SettingsPanel(
         val guard = remember { OpeningKeyGuard() }
         val first = remember { FocusRequester() }
         var confirmReset by remember { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
+        // Resultado de exportar / importar, visible en la fila durante 3 s.
+        var exportMsg by remember { mutableStateOf<String?>(null) }
+        var importMsg by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(exportMsg) { if (exportMsg != null) { delay(3_000); exportMsg = null } }
+        LaunchedEffect(importMsg) { if (importMsg != null) { delay(3_000); importMsg = null } }
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
         Column(
             modifier = Modifier
@@ -110,6 +121,32 @@ fun SettingsPanel(
                         selected = false,
                         onClick = onOpenApps,
                         headlineContent = { Text("Orden y apps visibles…") },
+                    )
+                }
+                item(key = "export") {
+                    DenseListItem(
+                        selected = false,
+                        onClick = {
+                            scope.launch {
+                                exportMsg = if (onExport() != null) "Copia guardada" else "No se pudo guardar"
+                            }
+                        },
+                        headlineContent = { Text(exportMsg ?: "Exportar copia") },
+                    )
+                }
+                item(key = "import") {
+                    DenseListItem(
+                        selected = false,
+                        onClick = {
+                            scope.launch {
+                                importMsg = when (onImport()) {
+                                    ImportResult.OK -> "Copia restaurada"
+                                    ImportResult.MISSING -> "No hay copia"
+                                    ImportResult.INVALID -> "Copia no válida"
+                                }
+                            }
+                        },
+                        headlineContent = { Text(importMsg ?: "Importar copia") },
                     )
                 }
                 item(key = "reset") {

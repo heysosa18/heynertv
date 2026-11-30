@@ -12,6 +12,13 @@ import androidx.lifecycle.viewModelScope
 import dev.heyner.tvhome.data.AppArt
 import dev.heyner.tvhome.data.AppArtCache
 import dev.heyner.tvhome.data.AppPrefs
+import dev.heyner.tvhome.data.Backup
+import dev.heyner.tvhome.data.decodeBackup
+import dev.heyner.tvhome.data.encodeBackup
+import dev.heyner.tvhome.data.restoredPrefs
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import dev.heyner.tvhome.data.BackdropMode
 import dev.heyner.tvhome.data.AppsRepository
 import dev.heyner.tvhome.data.Prefs
@@ -264,6 +271,37 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settingsStore.reset() }
     }
 
+    /** Archivo de la copia; null si el almacenamiento externo no está disponible. */
+    private fun backupFile(): File? =
+        getApplication<Application>().getExternalFilesDir(null)?.let { File(it, BACKUP_FILE) }
+
+    /** Guarda el orden y los ajustes en [backupFile]. Devuelve la ruta, o null si falla. */
+    suspend fun exportBackup(): String? {
+        val apps = appPrefs.filterNotNull().first()
+        val text = encodeBackup(Backup(apps, settingsStore.settings.first()))
+        return withContext(Dispatchers.IO) {
+            runCatching { backupFile()?.apply { writeText(text) }?.absolutePath }
+                .onFailure { Log.w(TAG, "No se pudo exportar la copia", it) }
+                .getOrNull()
+        }
+    }
+
+    /**
+     * Restaura una copia de [backupFile]. Una copia dañada, de otra versión o sin ninguna app
+     * visible instalada no cambia nada.
+     */
+    suspend fun importBackup(): ImportResult {
+        val text = withContext(Dispatchers.IO) {
+            runCatching { backupFile()?.takeIf { it.isFile }?.readText() }.getOrNull()
+        } ?: return ImportResult.MISSING
+        val backup = decodeBackup(text) ?: return ImportResult.INVALID
+        val pkgs = installed.filterNotNull().first().map { it.packageName }
+        val restored = restoredPrefs(backup.apps, pkgs) ?: return ImportResult.INVALID
+        prefs.update { restored }
+        settingsStore.update { backup.settings }
+        return ImportResult.OK
+    }
+
     fun onAppFocused(packageName: String) = focus.onDockFocused(packageName)
 
     fun onShelfItemFocused(item: ContentItem) = focus.onShelfFocused(item)
@@ -278,8 +316,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     companion object {
         const val TAG = "TvHome"
+        const val BACKUP_FILE = "heynertv-backup.txt"
     }
 }
+
+/** Resultado de "Importar copia". */
+enum class ImportResult { OK, MISSING, INVALID }
 
 /** Fila del diálogo "Apps". */
 data class AppToggle(val app: AppEntry, val visible: Boolean)

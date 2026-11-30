@@ -245,6 +245,8 @@ fun HomeScreen(viewModel: HomeViewModel) {
             settings = settings,
             onChange = viewModel::updateSettings,
             onReset = viewModel::resetSettings,
+            onExport = viewModel::exportBackup,
+            onImport = viewModel::importBackup,
             onOpenApps = { showSettings = false; showAppsDialog = true },
             onDismiss = {
                 showSettings = false

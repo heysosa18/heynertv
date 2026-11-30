@@ -56,7 +56,9 @@ Write-Host $out.Trim()
 if ($out -match 'INSTALL_FAILED_UPDATE_INCOMPATIBLE') {
     Write-Host ''
     Write-Host 'La HeynerTV instalada tiene otra firma. Hay que desinstalarla primero.'
-    Write-Host 'Se pierden el orden y las apps ocultas; el permiso y Home se vuelven a dar abajo.'
+    Write-Host 'Se pierden el orden, las apps ocultas y los ajustes; el permiso y Home se vuelven a dar abajo.'
+    Write-Host 'Para conservarlos: cancela, exporta en Ajustes → "Exportar copia", ejecuta scripts\backup.ps1 -Pull'
+    Write-Host 'y, tras instalar, scripts\backup.ps1 -Push <archivo> y "Importar copia".'
     if (-not $ReplaceSigned -and -not (Ask-YesNo '¿Desinstalar la HeynerTV actual y seguir?')) {
         throw 'Cancelado. No se cambió nada.'
     }

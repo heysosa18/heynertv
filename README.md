@@ -35,7 +35,18 @@ Para desarrollar: `./gradlew assembleDebug` (más lenta en el dispositivo; la fl
    ```
    Conecta por ADB (descubre IP y puerto solo; si tienes varios dispositivos, define `$env:TVHOME_IP` o pasa `-Ip`), instala la `dist/tvhome-<versión>.apk` más nueva, da el permiso `READ_TV_LISTINGS` y pregunta si el botón Home debe abrir HeynerTV.
 
-Si la HeynerTV instalada tiene otra firma, el script lo dice y pregunta antes de desinstalarla (se pierden orden y ocultas).
+Si la HeynerTV instalada tiene otra firma, el script lo dice y pregunta antes de desinstalarla (se pierden orden, ocultas y ajustes; antes puedes hacer una copia, ver abajo).
+
+### Copia de seguridad
+
+En Ajustes de HeynerTV, **Exportar copia** guarda el orden de la fila, las apps ocultas y los ajustes en un archivo de texto en la TV; **Importar copia** los restaura (las apps que ya no estén instaladas se saltan y las nuevas quedan ocultas). Para guardar la copia en el PC o llevarla a otra instalación:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\backup.ps1 -Pull
+powershell -ExecutionPolicy Bypass -File scripts\backup.ps1 -Push backups\heynertv-backup-<fecha>.txt
+```
+
+`-Pull` la trae a `backups/` (ignorada por git); `-Push` la deja en la TV, y luego se usa **Importar copia**.
 
 ## Alternar con Projectivy
 
@@ -84,7 +95,7 @@ En GitHub, cada push y pull request a `main` pasa por CI (`.github/workflows/ci.
 ## Estructura
 
 - `app/` — código de la app (`dev.heyner.tvhome`).
-- `scripts/` — `install.ps1`, `connect.ps1`, `use-tvhome.ps1`, `use-projectivy.ps1`, `new-keystore.ps1`, `p9-measure.sh` (medir rendimiento), `hooks/pre-commit`.
+- `scripts/` — `install.ps1`, `connect.ps1`, `use-tvhome.ps1`, `use-projectivy.ps1`, `new-keystore.ps1`, `backup.ps1` (copia de orden y ajustes), `p9-measure.sh` (medir rendimiento), `hooks/pre-commit`.
 - `.github/` — CI y Dependabot.
 
 ## Licencia
