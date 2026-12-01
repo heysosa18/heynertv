@@ -1,15 +1,24 @@
 # HeynerTV
 
 Launcher propio para **Chromecast con Google TV** (Android 14, 2 GB de RAM).
-Paquete: `dev.heyner.tvhome` (nombre de trabajo: TvHome). Versión **1.1.0**.
+Paquete: `dev.heyner.tvhome` (nombre de trabajo: TvHome). Versión **1.2.0**.
 
 Qué hace:
 - Dock inferior translúcido con tus apps (mantener OK sobre una app → Mover / Ocultar / Info de la app).
-- Arriba, el contenido de la app enfocada: "Seguir viendo" y recomendaciones que cada app publica en TvProvider. OK sobre un póster lo abre en su app.
+- Arriba, el contenido de la app enfocada: "Seguir viendo" (con barra de progreso cuando la app publica duración y posición) y recomendaciones que cada app publica en TvProvider. OK sobre un póster lo abre en su app; un póster solo puede abrir la app que lo publicó.
 - Fondo con el color de la app enfocada.
 - Reloj y engranaje: OK abre Ajustes del sistema; mantener OK abre un menú: "Ajustes de HeynerTV", "Ajustes del sistema" y "Orden y apps visibles".
-- Ajustes de HeynerTV (1.1.0): tamaño del dock, nombre de la app enfocada en la barra superior, altura de pósters, zoom al enfocar, reloj (sistema / 12 h / 24 h / oculto), fecha junto al reloj (apagada de fábrica), fondo (color de la app o negro) y su intensidad, mostrar "Seguir viendo" y recomendaciones, y qué hace mantener Home. OK o › cambia el valor, ‹ vuelve al anterior; el home cambia en vivo detrás del panel. "Restablecer" vuelve a los valores de fábrica.
+- Ajustes de HeynerTV: tamaño del dock, nombre de la app enfocada en la barra superior, altura de pósters, zoom al enfocar, tipo de letra (Lexend de fábrica; también Outfit, Nunito, Figtree, Atkinson Hyperlegible Next o la del sistema), reloj (sistema / 12 h / 24 h / oculto), fecha junto al reloj (apagada de fábrica), fondo (color de la app o negro) y su intensidad, mostrar "Seguir viendo" y recomendaciones, y qué hace mantener Home. OK o › cambia el valor, ‹ vuelve al anterior; el home cambia en vivo detrás del panel. "Restablecer" vuelve a los valores de fábrica. "Exportar copia" e "Importar copia" guardan y restauran orden, ocultas y ajustes (ver [Copia de seguridad](#copia-de-seguridad)).
 - El botón Home del control abre HeynerTV (servicio de accesibilidad propio, como Projectivy). Mantener Home hace lo que elijas en Ajustes (por defecto, abre los Ajustes del sistema).
+
+### Novedades de 1.2.0
+
+- Tipo de letra ajustable, con Lexend por defecto (ver [Licencias de fuentes](#licencias-de-fuentes)).
+- Menú al mantener OK sobre una app: Mover, Ocultar e Info de la app.
+- Barra de progreso en "Seguir viendo", nombre de la app enfocada y fecha opcional en la barra superior, aviso "Sin conexión".
+- Copia de seguridad de orden, ocultas y ajustes (Exportar / Importar copia).
+- Seguridad: los pósters solo abren la app que los publicó, la release no escribe logs informativos y ya no pide `READ_EPG_DATA`.
+- Rendimiento: TvProvider no se relee con HeynerTV en segundo plano, banners del dock cargados fuera del hilo principal y baseline profile.
 
 Kotlin + Jetpack Compose for TV. Sin Android Studio: todo por línea de comandos.
 
