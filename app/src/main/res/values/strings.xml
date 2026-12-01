@@ -2,4 +2,45 @@
     <string name="app_name">HeynerTV</string>
     <string name="home_service_label">HeynerTV: botón Home</string>
     <string name="home_service_description">Abre HeynerTV al pulsar el botón Home del control. No lee el contenido de la pantalla.</string>
+
+    <!--
+        Desde aquí, textos que solo usan los composables. Las etiquetas que devuelven funciones
+        puras siguen en Kotlin porque las pruebas de la JVM no pueden leer recursos:
+        SettingRow.label, valueLabel, AppMenuOption.label, topBarLeftText, formatDate,
+        formatClock, FontChoice.label y los títulos de sección de la tira.
+        Las comillas dobles alrededor de un valor conservan los espacios seguidos.
+    -->
+
+    <!-- Home -->
+    <string name="loading_apps">Cargando apps…</string>
+    <string name="move_hint">"‹ ›  para mover    ·    OK  para dejarla aquí"</string>
+
+    <!-- Tira de contenido -->
+    <string name="shelf_empty">Esta app no publica contenido</string>
+    <string name="shelf_permission_missing">Falta el permiso para leer el contenido</string>
+    <string name="shelf_permission_command" translatable="false">adb shell pm grant dev.heyner.tvhome android.permission.READ_TV_LISTINGS</string>
+    <string name="shelf_error">No se pudo leer el contenido de las apps</string>
+
+    <!-- Barra superior -->
+    <string name="offline">Sin conexión</string>
+
+    <!-- Menús y diálogos -->
+    <string name="settings_title">Ajustes</string>
+    <string name="app_settings">Ajustes de HeynerTV</string>
+    <string name="system_settings">Ajustes del sistema</string>
+    <string name="apps_order">Orden y apps visibles</string>
+    <string name="apps_title">Apps</string>
+
+    <!-- Panel de Ajustes -->
+    <string name="settings_value">"‹  %1$s  ›"</string>
+    <string name="settings_apps_order">Orden y apps visibles…</string>
+    <string name="backup_export">Exportar copia</string>
+    <string name="backup_import">Importar copia</string>
+    <string name="backup_saved">Copia guardada</string>
+    <string name="backup_save_failed">No se pudo guardar</string>
+    <string name="backup_restored">Copia restaurada</string>
+    <string name="backup_missing">No hay copia</string>
+    <string name="backup_invalid">Copia no válida</string>
+    <string name="settings_reset">Restablecer valores de fábrica</string>
+    <string name="settings_reset_confirm">OK otra vez para restablecer</string>
 </resources>

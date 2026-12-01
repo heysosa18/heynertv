@@ -34,9 +34,11 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import dev.heyner.tvhome.R
 import dev.heyner.tvhome.data.HomeSettings
 import dev.heyner.tvhome.data.model.AppEntry
 import dev.heyner.tvhome.openSystemSettings
@@ -289,7 +291,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 settingsFocusRequester = settingsFocus,
                 downTarget = downFromSettings,
                 homeAssigned = homeAssigned,
-                hint = if (movingPkg != null) "‹ ›  para mover    ·    OK  para dejarla aquí" else null,
+                hint = if (movingPkg != null) stringResource(R.string.move_hint) else null,
                 onSettingsLongClick = { showGearMenu = true },
                 settings = settings,
                 online = online,
@@ -319,7 +321,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
             Dock(cardHeight = settings.dockSize.heightDp.dp) {
                 if (apps.isEmpty()) {
                     Text(
-                        text = "Cargando apps…",
+                        text = stringResource(R.string.loading_apps),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.Center),
                     )

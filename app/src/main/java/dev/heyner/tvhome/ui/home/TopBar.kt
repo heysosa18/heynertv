@@ -19,6 +19,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,7 +87,7 @@ fun TopBar(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_settings),
-                contentDescription = "Ajustes",
+                contentDescription = stringResource(R.string.settings_title),
                 modifier = Modifier.size(24.dp),
             )
         }
@@ -107,7 +108,7 @@ private fun OfflineNotice() {
             tint = color,
             modifier = Modifier.size(16.dp),
         )
-        Text(text = "Sin conexión", color = color, fontSize = 13.sp, maxLines = 1)
+        Text(text = stringResource(R.string.offline), color = color, fontSize = 13.sp, maxLines = 1)
     }
 }
 

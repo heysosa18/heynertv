@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,6 +58,7 @@ import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import dev.heyner.tvhome.R
 import dev.heyner.tvhome.data.model.ContentItem
 import dev.heyner.tvhome.ui.theme.Overscan
 import dev.heyner.tvhome.ui.theme.TvHomeColors
@@ -144,12 +146,12 @@ fun ContentShelf(
                     onItemClick = onItemClick,
                 )
             }
-            is ShelfState.Empty -> ShelfMessage("Esta app no publica contenido")
+            is ShelfState.Empty -> ShelfMessage(stringResource(R.string.shelf_empty))
             ShelfState.PermissionMissing -> ShelfMessage(
-                "Falta el permiso para leer el contenido",
-                "adb shell pm grant dev.heyner.tvhome android.permission.READ_TV_LISTINGS",
+                stringResource(R.string.shelf_permission_missing),
+                stringResource(R.string.shelf_permission_command),
             )
-            ShelfState.Error -> ShelfMessage("No se pudo leer el contenido de las apps")
+            ShelfState.Error -> ShelfMessage(stringResource(R.string.shelf_error))
             ShelfState.Loading -> Spacer(Modifier.fillMaxWidth().height(1.dp))
         }
     }

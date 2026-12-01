@@ -32,6 +32,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -39,6 +40,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.tv.material3.DenseListItem
 import androidx.tv.material3.Text
+import dev.heyner.tvhome.R
 import dev.heyner.tvhome.data.HomeSettings
 import dev.heyner.tvhome.ui.theme.fontFamilyFor
 import kotlinx.coroutines.delay
@@ -72,8 +74,8 @@ fun SettingsPanel(
         var confirmReset by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
         // Resultado de exportar / importar, visible en la fila durante 3 s.
-        var exportMsg by remember { mutableStateOf<String?>(null) }
-        var importMsg by remember { mutableStateOf<String?>(null) }
+        var exportMsg by remember { mutableStateOf<Int?>(null) } // id de string
+        var importMsg by remember { mutableStateOf<Int?>(null) }
         LaunchedEffect(exportMsg) { if (exportMsg != null) { delay(3_000); exportMsg = null } }
         LaunchedEffect(importMsg) { if (importMsg != null) { delay(3_000); importMsg = null } }
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
@@ -88,7 +90,7 @@ fun SettingsPanel(
                 },
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(text = "Ajustes de HeynerTV", color = Color.White, fontSize = 20.sp)
+            Text(text = stringResource(R.string.app_settings), color = Color.White, fontSize = 20.sp)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 items(SettingRow.entries, key = { it.name }) { row ->
                     val enabled = isEnabled(settings, row)
@@ -100,7 +102,8 @@ fun SettingsPanel(
                         trailingContent = {
                             // La fila de fuente se muestra con su propia fuente: vista previa.
                             val family = if (row == SettingRow.FONT) fontFamilyFor(settings.font) else null
-                            Text("‹  ${valueLabel(settings, row)}  ›", fontSize = 14.sp, fontFamily = family)
+                            val value = stringResource(R.string.settings_value, valueLabel(settings, row))
+                            Text(value, fontSize = 14.sp, fontFamily = family)
                         },
                         modifier = Modifier
                             .then(if (row.ordinal == 0) Modifier.focusRequester(first) else Modifier)
@@ -120,7 +123,7 @@ fun SettingsPanel(
                     DenseListItem(
                         selected = false,
                         onClick = onOpenApps,
-                        headlineContent = { Text("Orden y apps visibles…") },
+                        headlineContent = { Text(stringResource(R.string.settings_apps_order)) },
                     )
                 }
                 item(key = "export") {
@@ -128,10 +131,10 @@ fun SettingsPanel(
                         selected = false,
                         onClick = {
                             scope.launch {
-                                exportMsg = if (onExport() != null) "Copia guardada" else "No se pudo guardar"
+                                exportMsg = if (onExport() != null) R.string.backup_saved else R.string.backup_save_failed
                             }
                         },
-                        headlineContent = { Text(exportMsg ?: "Exportar copia") },
+                        headlineContent = { Text(stringResource(exportMsg ?: R.string.backup_export)) },
                     )
                 }
                 item(key = "import") {
@@ -140,13 +143,13 @@ fun SettingsPanel(
                         onClick = {
                             scope.launch {
                                 importMsg = when (onImport()) {
-                                    ImportResult.OK -> "Copia restaurada"
-                                    ImportResult.MISSING -> "No hay copia"
-                                    ImportResult.INVALID -> "Copia no válida"
+                                    ImportResult.OK -> R.string.backup_restored
+                                    ImportResult.MISSING -> R.string.backup_missing
+                                    ImportResult.INVALID -> R.string.backup_invalid
                                 }
                             }
                         },
-                        headlineContent = { Text(importMsg ?: "Importar copia") },
+                        headlineContent = { Text(stringResource(importMsg ?: R.string.backup_import)) },
                     )
                 }
                 item(key = "reset") {
@@ -157,7 +160,7 @@ fun SettingsPanel(
                             confirmReset = !confirmReset
                         },
                         headlineContent = {
-                            Text(if (confirmReset) "OK otra vez para restablecer" else "Restablecer valores de fábrica")
+                            Text(stringResource(if (confirmReset) R.string.settings_reset_confirm else R.string.settings_reset))
                         },
                         modifier = Modifier.onFocusChanged { if (!it.isFocused) confirmReset = false },
                     )

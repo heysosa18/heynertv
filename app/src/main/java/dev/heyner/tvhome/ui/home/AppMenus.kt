@@ -20,12 +20,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.tv.material3.ListItem
 import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
+import dev.heyner.tvhome.R
 
 private val PanelShape = RoundedCornerShape(20.dp)
 private val PanelColor = Color(0xF0202024)
@@ -63,16 +65,16 @@ fun GearMenu(
     onDismiss: () -> Unit,
 ) {
     val first = remember { FocusRequester() }
-    Panel(title = "Ajustes", onDismiss = onDismiss) {
+    Panel(title = stringResource(R.string.settings_title), onDismiss = onDismiss) {
         Column {
             ListItem(
                 selected = false,
                 onClick = onHeynerSettings,
-                headlineContent = { Text("Ajustes de HeynerTV") },
+                headlineContent = { Text(stringResource(R.string.app_settings)) },
                 modifier = Modifier.focusRequester(first),
             )
-            ListItem(selected = false, onClick = onSystemSettings, headlineContent = { Text("Ajustes del sistema") })
-            ListItem(selected = false, onClick = onApps, headlineContent = { Text("Orden y apps visibles") })
+            ListItem(selected = false, onClick = onSystemSettings, headlineContent = { Text(stringResource(R.string.system_settings)) })
+            ListItem(selected = false, onClick = onApps, headlineContent = { Text(stringResource(R.string.apps_order)) })
         }
     }
     LaunchedEffect(Unit) {
@@ -113,7 +115,7 @@ fun AppMenu(
 fun AppsDialog(apps: List<AppToggle>, onToggle: (String, Boolean) -> Unit, onDismiss: () -> Unit) {
     val first = remember { FocusRequester() }
     val firstPkg = apps.firstOrNull()?.app?.packageName
-    Panel(title = "Apps", onDismiss = onDismiss) {
+    Panel(title = stringResource(R.string.apps_title), onDismiss = onDismiss) {
         LazyColumn(modifier = Modifier.heightIn(max = 380.dp)) {
             items(apps, key = { it.app.packageName }) { item ->
                 ListItem(
